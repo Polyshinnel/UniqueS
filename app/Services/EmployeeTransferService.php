@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Advertisement;
+use App\Models\AdvAction;
 use App\Models\Company;
+use App\Models\CompanyActions;
 use App\Models\CompanyLog;
 use App\Models\LogType;
 use App\Models\Product;
+use App\Models\ProductAction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +99,21 @@ class EmployeeTransferService
                 if ($data['role'] === 'manager') {
                     Advertisement::whereIn('product_id', $products->select('id'))->update(['created_by' => $targetId]);
                 }
+
+                // Transfer both upcoming and overdue tasks, preserving completed history
+                // and assignments belonging to other employees.
+                CompanyActions::whereIn('company_id', $ids)
+                    ->where('user_id', $snapshot['source']->id)->where('status', false)
+                    ->update(['user_id' => $targetId]);
+                ProductAction::whereIn('product_id', Product::whereIn('company_id', $ids)->select('id'))
+                    ->where('user_id', $snapshot['source']->id)->where('status', false)
+                    ->update(['user_id' => $targetId]);
+                AdvAction::whereIn('advertisement_id', Advertisement::whereIn(
+                    'product_id', Product::whereIn('company_id', $ids)->select('id')
+                )->select('id'))
+                    ->where('user_id', $snapshot['source']->id)->where('status', false)
+                    ->update(['user_id' => $targetId]);
+
                 CompanyLog::insert(array_map(fn ($id) => [
                     'company_id' => $id,
                     'user_id' => $actor->id,

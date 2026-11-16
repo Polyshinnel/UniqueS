@@ -41,7 +41,7 @@
                     <select id="transfer-target" required disabled><option value="">Выберите сотрудника</option></select>
                 </div>
             </div>
-            <p class="transfer-help">Передаются компании, к которым новый сотрудник имеет доступ хотя бы через один склад. Остальные останутся у текущего сотрудника. Вместе с компаниями передаются связанные товары, а при смене менеджера — также объявления.</p>
+            <p class="transfer-help">Передаются компании, к которым новый сотрудник имеет доступ хотя бы через один склад. Остальные останутся у текущего сотрудника. Вместе с компаниями передаются связанные товары, а при смене менеджера — также объявления. Незавершённые задачи текущего сотрудника по этим компаниям, товарам и объявлениям тоже передаются, включая просроченные.</p>
             <div class="transfer-actions"><button id="transfer-open" class="transfer-button" type="submit" disabled>Изменить сотрудника</button></div>
         </form>
     </section>
@@ -52,6 +52,7 @@
         <p id="transfer-confirm-text"></p>
         <p id="transfer-confirm-region"></p>
         <p id="transfer-confirm-remaining"></p>
+        <p>Незавершённые задачи текущего сотрудника по передаваемым компаниям, их товарам и объявлениям будут назначены новому сотруднику.</p>
         <div class="transfer-actions">
             <button type="button" class="transfer-button transfer-cancel" id="transfer-cancel">Отмена</button>
             <button type="button" class="transfer-button" id="transfer-apply">Подтвердить замену</button>
