@@ -101,8 +101,8 @@ class CompanyPartnershipLevelTest extends TestCase
 
         $this->actingAs($manager)->get(route('companies.index'))
             ->assertOk()
-            ->assertSeeInOrder(['TEST-PARTNER', 'P4 — Ненадёжный партнёр'])
-            ->assertSee('Низкий уровень доверия и повышенный риск обхода компании')
+            ->assertSeeInOrder(['TEST-PARTNER', 'Уровень P4'])
+            ->assertSee('title="Ненадёжный партнёр: Низкий уровень доверия и повышенный риск обхода компании', false)
             ->assertSee('#e57218');
     }
 

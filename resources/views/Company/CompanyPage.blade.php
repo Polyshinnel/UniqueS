@@ -252,7 +252,7 @@
                             @php
                                 $partnership = \App\Support\PartnershipLevels::LEVELS[$company->partnership_level];
                             @endphp
-                            <span class="company-partnership" tabindex="0" style="border-color: {{ $partnership['color'] }}" title="{{ $partnership['name'] }}: {{ $partnership['description'] }}" aria-label="{{ $company->partnership_level }} — {{ $partnership['name'] }}. {{ $partnership['description'] }}">{{ $company->partnership_level }} — {{ $partnership['name'] }}</span>
+                            <span class="company-partnership" tabindex="0" style="border-color: {{ $partnership['color'] }}; background-color: {{ $partnership['color'] }}1a" title="{{ $partnership['name'] }}: {{ $partnership['description'] }}" aria-label="Уровень {{ $company->partnership_level }} — {{ $partnership['name'] }}. {{ $partnership['description'] }}">Уровень {{ $company->partnership_level }}</span>
                             <div class="company-name">{{ $company->name }}</div>
                             <a href="{{ route('companies.show', $company) }}" class="company-link">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1021,13 +1021,12 @@
 
 .company-partnership {
     width: fit-content;
-    padding: 3px 8px;
-    border-left: 4px solid;
-    border-radius: 4px;
-    background: #f8f9fa;
+    padding: 3px 10px;
+    border: 1px solid;
+    border-radius: 999px;
     color: #333;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: help;
 }
 
