@@ -26,6 +26,7 @@ class Company extends Model
         'site',
         'common_info',
         'company_status_id',
+        'partnership_level',
     ];
 
     public function contacts(): HasMany

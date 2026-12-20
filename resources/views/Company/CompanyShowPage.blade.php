@@ -81,6 +81,28 @@
                                 </span>
                             </div>
                             <div class="info-item">
+                                <span class="label">Уровень партнёрства (P):</span>
+                                <span class="value">
+                                    @php($partnershipLevels = \App\Support\PartnershipLevels::LEVELS)
+                                    @if($canEdit)
+                                        <select id="partnership-level" aria-label="Уровень партнёрства (P)" style="border: 2px solid {{ $partnershipLevels[$company->partnership_level]['color'] }}; border-radius: 4px; padding: 5px;" onchange="updatePartnershipLevel(this)">
+                                            @foreach($partnershipLevels as $level => $details)
+                                                <option value="{{ $level }}" @selected($company->partnership_level === $level)>{{ $level }} — {{ $details['name'] }}</option>
+                                            @endforeach
+                                        </select>
+                                    @else
+                                        <span style="border-left: 5px solid {{ $partnershipLevels[$company->partnership_level]['color'] }}; padding-left: 8px;">{{ $company->partnership_level }} — {{ $partnershipLevels[$company->partnership_level]['name'] }}</span>
+                                    @endif
+                                    <details style="margin-top: 6px;">
+                                        <summary>Пояснения к уровням</summary>
+                                        <p>Соблюдение договорённостей и доверие важнее эксклюзивности. Эксклюзивность отличает P1 от P2 и не обязательна для P3–P5.</p>
+                                        @foreach($partnershipLevels as $level => $details)
+                                            <p style="border-left: 5px solid {{ $details['color'] }}; padding-left: 8px;"><strong>{{ $level }} — {{ $details['name'] }}.</strong> {{ $details['description'] }}</p>
+                                        @endforeach
+                                    </details>
+                                </span>
+                            </div>
+                            <div class="info-item">
                                 <span class="label">Регион:</span>
                                 <span class="value">{{ $company->region->name ?? 'Регион не указан' }}</span>
                             </div>
@@ -2722,6 +2744,33 @@
 
 <script>
 let currentCompanyId = '{{ $company->id }}';
+let savedPartnershipLevel = @json($company->partnership_level);
+const partnershipLevels = @json(\App\Support\PartnershipLevels::LEVELS);
+
+async function updatePartnershipLevel(select) {
+    select.disabled = true;
+    try {
+        const response = await fetch(`/company/${currentCompanyId}/partnership-level`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ partnership_level: select.value })
+        });
+        if (!response.ok) throw new Error('Не удалось сохранить уровень');
+        const data = await response.json();
+        savedPartnershipLevel = data.partnership_level;
+        select.style.borderColor = partnershipLevels[savedPartnershipLevel].color;
+        showNotification('Уровень партнёрства сохранён', 'success');
+    } catch (error) {
+        select.value = savedPartnershipLevel;
+        showNotification('Не удалось сохранить уровень партнёрства', 'error');
+    } finally {
+        select.disabled = false;
+    }
+}
 let canEdit = @if($canEdit) true @else false @endif;
 
 function toggleStatusDropdown() {

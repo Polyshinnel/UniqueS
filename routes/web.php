@@ -28,6 +28,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/company', [\App\Http\Controllers\Company\CompanyController::class, 'store'])->name('companies.store');
     Route::get('/company/{company}', [\App\Http\Controllers\Company\CompanyController::class, 'show'])->name('companies.show');
     Route::patch('/company/{company}/status', [\App\Http\Controllers\Company\CompanyController::class, 'updateStatus'])->name('companies.update-status');
+    Route::patch('/company/{company}/partnership-level', [\App\Http\Controllers\Company\CompanyController::class, 'updatePartnershipLevel'])->name('companies.update-partnership-level');
     Route::get('/company/{company}/logs', [\App\Http\Controllers\Company\CompanyController::class, 'getLogs'])->name('companies.logs');
     Route::get('/company/{company}/actions', [\App\Http\Controllers\Company\CompanyController::class, 'getActions'])->name('companies.actions');
     Route::post('/company/{company}/actions', [\App\Http\Controllers\Company\CompanyController::class, 'storeAction'])->name('companies.store-action');

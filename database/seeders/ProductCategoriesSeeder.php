@@ -13,7 +13,7 @@ class ProductCategoriesSeeder extends Seeder
     public function run(): void
     {
         // Очищаем таблицу
-        ProductCategories::truncate();
+        ProductCategories::query()->delete();
 
         // Создаем корневые категории
         $metalworking = ProductCategories::create([

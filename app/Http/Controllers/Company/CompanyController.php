@@ -472,6 +472,24 @@ class CompanyController extends Controller
         return view('Company.CompanyShowPage', compact('company', 'statuses', 'lastLog', 'lastAction', 'canEdit'));
     }
 
+    public function updatePartnershipLevel(Request $request, Company $company)
+    {
+        $user = $request->user();
+        $role = $user?->role;
+        if (!$role || !($role->can_view_companies === 3 ||
+            ($role->can_view_companies === 1 && $company->owner_user_id === $user->id))) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'partnership_level' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Support\PartnershipLevels::LEVELS))],
+        ]);
+
+        $company->update($validated);
+
+        return response()->json(['success' => true, 'partnership_level' => $company->partnership_level]);
+    }
+
     public function updateStatus(Request $request, Company $company)
     {
         // Проверяем права пользователя на обновление статуса компании
