@@ -351,35 +351,6 @@
                         <span class="value">{{ $advertisement->published_at->format('d.m.Y H:i') }}</span>
                     </div>
                     @endif
-                    <div class="info-item">
-                        @include('Advertisement.partials.margin-level', ['margin' => $margin])
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Ликвидность (L):</span>
-                        <div class="value">
-                            @php
-                                $liquidityLevels = \App\Support\LiquidityLevels::LEVELS;
-                            @endphp
-                            @if(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement))
-                                <select name="liquidity_level" id="liquidity-level" aria-label="Ликвидность (L)" style="border: 2px solid {{ $advertisement->liquidity_level ? \App\Support\LiquidityLevels::color($advertisement->liquidity_level) : '#ccc' }}; border-radius: 4px; padding: 5px;" onchange="updateLiquidityLevel(this)">
-                                    <option value="">Не определена</option>
-                                    @foreach($liquidityLevels as $level => $details)
-                                        <option value="{{ $level }}" @selected($advertisement->liquidity_level === $level)>{{ $level }} — {{ $details['name'] }}</option>
-                                    @endforeach
-                                </select>
-                            @elseif(isset($liquidityLevels[$advertisement->liquidity_level]))
-                                <span style="border-left: 5px solid {{ \App\Support\LiquidityLevels::color($advertisement->liquidity_level) }}; padding-left: 8px;">{{ $advertisement->liquidity_level }} — {{ $liquidityLevels[$advertisement->liquidity_level]['name'] }}</span>
-                            @else
-                                <span>Не определена</span>
-                            @endif
-                            <details style="margin-top: 6px;">
-                                <summary>Пояснения к уровням</summary>
-                                @foreach($liquidityLevels as $level => $details)
-                                    <p style="border-left: 5px solid {{ \App\Support\LiquidityLevels::color($level) }}; padding-left: 8px;"><strong>{{ $level }} — {{ $details['name'] }}.</strong> {{ $details['description'] }}</p>
-                                @endforeach
-                            </details>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -851,7 +822,7 @@
                     </div>
 
                     <div class="payment-item">
-                        @include('Advertisement.partials.margin-level', ['margin' => $margin])
+                        @include('Advertisement.partials.marketing-classification')
                     </div>
 
                     <!-- Комментарий к продаже -->
@@ -3075,6 +3046,7 @@
 <script>
 let savedLiquidityLevel = @json($advertisement->liquidity_level);
 const liquidityPartnerLevels = @json(\App\Support\PartnershipLevels::LEVELS);
+const liquidityLevels = @json(\App\Support\LiquidityLevels::LEVELS);
 
 async function updateLiquidityLevel(select) {
     select.disabled = true;
@@ -3092,6 +3064,7 @@ async function updateLiquidityLevel(select) {
         const data = await response.json();
         savedLiquidityLevel = data.liquidity_level;
         select.style.borderColor = savedLiquidityLevel ? liquidityPartnerLevels['P' + savedLiquidityLevel.slice(1)].color : '#ccc';
+        document.getElementById('liquidity-description').textContent = savedLiquidityLevel ? liquidityLevels[savedLiquidityLevel].description : 'Оценка ликвидности не назначена.';
         showNotification('Ликвидность сохранена', 'success');
     } catch (error) {
         select.value = savedLiquidityLevel || '';
@@ -3826,7 +3799,7 @@ function savePurchaseBlock() {
     saveBtn.disabled = true;
     
     // Отправляем AJAX запрос
-    fetch(`/advertisements/{{ $advertisement->id }}/purchase-info`, {
+    fetch(`/advertisements/{{ $advertisement->id }}/payment-info`, {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
@@ -3839,6 +3812,7 @@ function savePurchaseBlock() {
         if (data.success) {
             // Обновляем отображение
             updatePurchaseDisplay(purchaseData);
+            if (data.margin) updateMarginDisplay(data.margin);
             
             // Сохраняем новые значения как оригинальные
             savePurchaseOriginals(purchaseData);

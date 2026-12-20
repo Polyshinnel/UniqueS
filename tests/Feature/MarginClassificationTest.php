@@ -164,7 +164,7 @@ class MarginClassificationTest extends TestCase
         $this->actingAs(User::findOrFail($product->owner_id));
         $details = $this->get(route('advertisements.show', $ad))->assertOk();
         $details->assertSee('Уровень M1 — Отличная')->assertSee('от 300 000 ₽ включительно');
-        $this->assertSame(2, substr_count($details->getContent(), 'Уровень M1 — Отличная'));
+        $this->assertSame(1, substr_count($details->getContent(), 'Уровень M1 — Отличная'));
         $this->get(route('advertisements.index'))->assertOk()
             ->assertSee('M1 — Отличная. Потенциальная маржа (цена продажи минус цена закупки): от 300 000 ₽ включительно.');
 

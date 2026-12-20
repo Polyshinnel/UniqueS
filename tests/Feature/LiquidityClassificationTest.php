@@ -84,6 +84,41 @@ class LiquidityClassificationTest extends TestCase
         $this->assertSame('L4', $ad->fresh()->liquidity_level);
     }
 
+    public function test_unified_block_uses_current_values_and_handles_missing_data(): void
+    {
+        $ad = $this->advertisement();
+        $user = User::findOrFail($ad->created_by);
+        $ad->update(['liquidity_level' => 'L3']);
+        $this->actingAs($user)->get(route('advertisements.show', $ad))->assertOk()
+            ->assertSee('Маркетинговая классификация P/M/L')
+            ->assertSee('P2 — Надёжный партнёр')->assertSee('Уровень M1 — Отличная')
+            ->assertSee('L3 — Средняя')->assertSee(LiquidityLevels::LEVELS['L3']['description']);
+        $ad->product->company->update(['partnership_level' => 'P4']);
+        $this->get(route('advertisements.show', $ad))->assertOk()->assertSee('P4 — Ненадёжный партнёр');
+        $ad->product->setRelation('company', null);
+        $this->view('Advertisement.partials.marketing-classification', [
+            'advertisement' => $ad, 'margin' => \App\Support\MarginLevels::presentation(null, \App\Support\MarginLevels::descriptions()),
+        ])->assertSee('Классификация поставщика не указана');
+        $ad->update(['liquidity_level' => null, 'adv_price' => null]);
+        $this->get(route('advertisements.show', $ad))->assertOk()
+            ->assertSee('M не определён')->assertSee('Не оценено');
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('advertisements', 'partnership_level'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('advertisements', 'margin_level'));
+    }
+
+    public function test_purchase_update_refreshes_margin_without_changing_sale_price(): void
+    {
+        $ad = $this->advertisement();
+        $this->actingAs(User::findOrFail($ad->created_by))
+            ->patchJson(route('advertisements.update-payment-info', $ad), [
+                'purchase_price' => '300000', 'payment_types' => [], 'payment_comment' => '',
+            ])->assertOk()->assertJsonPath('margin.level', 'M3');
+        $this->assertSame('400000.00', $ad->fresh()->adv_price);
+        $this->get(route('advertisements.show', $ad))->assertOk()->assertSee('Уровень M3 — Средняя');
+        $this->actingAs(User::factory()->create(['role_id' => 2]))
+            ->patchJson(route('advertisements.update-payment-info', $ad), ['purchase_price' => '1'])->assertForbidden();
+    }
+
     public function test_new_advertisement_can_be_published_without_liquidity(): void
     {
         $this->withoutExceptionHandling();

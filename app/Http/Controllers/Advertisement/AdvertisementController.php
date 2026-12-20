@@ -827,6 +827,13 @@ class AdvertisementController extends Controller
 
     public function updatePaymentInfo(Request $request, Advertisement $advertisement)
     {
+        abort_unless(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement), 403);
+
+        $request->merge([
+            'adv_price' => $request->input('adv_price', $advertisement->adv_price),
+            'adv_price_comment' => $request->input('adv_price_comment', $advertisement->adv_price_comment),
+        ]);
+
         $request->validate([
             'payment_types' => 'nullable|array',
             'payment_types.*' => 'exists:product_price_types,id',
@@ -890,7 +897,9 @@ class AdvertisementController extends Controller
             // Создаем запись в логе от имени системы
             $this->logAdvertisementPaymentChanges($advertisement, $oldAdvPrice, $request->adv_price, $oldAdvPriceCommentNormalized, $newAdvPriceCommentNormalized, $oldPurchasePrice, $request->purchase_price, $oldPaymentCommentNormalized, $newPaymentCommentNormalized, $oldPaymentVariants, $request->payment_types ?? []);
 
-            return response()->json(['success' => true, 'message' => 'Информация об оплате успешно обновлена']);
+            return response()->json(['success' => true, 'message' => 'Информация об оплате успешно обновлена',
+                'margin' => MarginLevels::presentation($advertisement->margin_level, MarginLevels::descriptions()),
+            ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Ошибка при обновлении информации об оплате'], 500);
         }
