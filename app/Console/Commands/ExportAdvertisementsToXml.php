@@ -130,6 +130,7 @@ class ExportAdvertisementsToXml extends Command
             'productState',
             'productAvailable',
             'product.warehouse',
+            'product.status',
             'product.company.addresses',
             'product.company.region',
             'creator.role',
@@ -138,6 +139,15 @@ class ExportAdvertisementsToXml extends Command
         ])->leftJoin('advertisement_margin_levels as margin_levels', 'margin_levels.advertisement_id', '=', 'advertisements.id')
             ->select('advertisements.*', 'margin_levels.margin_level as export_margin_level')
             ->get();
+
+        // У каталога одна карточка на SKU. Неактивное объявление не должно скрывать активное.
+        $preferredAdvertisements = $advertisements->whereNotNull('product_id')->groupBy('product_id')
+            ->filter(fn ($group) => $group->count() > 1)
+            ->map(fn ($group) => $group->sortBy([
+                fn ($left, $right) => $right->isPublished() <=> $left->isPublished(),
+                fn ($left, $right) => $right->published_at <=> $left->published_at,
+                ['id', 'desc'],
+            ])->first()->id);
 
         // Добавляем объявления
         $this->info('Экспортирую объявления...');
@@ -176,6 +186,23 @@ class ExportAdvertisementsToXml extends Command
                 $statusElement->setAttribute('id', (string)$statusId);
                 $statusElement->appendChild($dom->createTextNode(htmlspecialchars($advertisement->status->name ?? '', ENT_XML1, 'UTF-8')));
                 $adElement->appendChild($statusElement);
+            }
+
+            if ($advertisement->product?->status) {
+                $productStatus = $dom->createElement('product_status');
+                $productStatus->setAttribute('id', (string) $advertisement->product->status->id);
+                $productStatus->appendChild($dom->createTextNode($advertisement->product->status->name));
+                $adElement->appendChild($productStatus);
+            }
+            if ($advertisement->manually_activated !== null) {
+                $adElement->appendChild($dom->createElement('manually_activated', $advertisement->manually_activated ? '1' : '0'));
+            }
+
+            if ($preferredAdvertisements->has($advertisement->product_id)) {
+                $adElement->appendChild($dom->createElement(
+                    'catalog_primary',
+                    $preferredAdvertisements->get($advertisement->product_id) === $advertisement->id ? '1' : '0',
+                ));
             }
 
             // Описания и характеристики
@@ -394,7 +421,25 @@ class ExportAdvertisementsToXml extends Command
 
         // Сохраняем XML файл
         $this->info('Сохраняю XML файл...');
-        $dom->save($filePath);
+        $temporaryPath = tempnam($directory, '.advertisements-');
+        if ($temporaryPath === false) {
+            $this->error('Не удалось создать временный файл фида.');
+
+            return self::FAILURE;
+        }
+        try {
+            if ($dom->save($temporaryPath) === false
+                || ! chmod($temporaryPath, is_file($filePath) ? (fileperms($filePath) & 0777) : 0644)
+                || ! rename($temporaryPath, $filePath)) {
+                $this->error('Не удалось записать XML-фид.');
+
+                return self::FAILURE;
+            }
+        } finally {
+            if (is_file($temporaryPath)) {
+                unlink($temporaryPath);
+            }
+        }
 
         $this->info("Экспорт завершен! Файл сохранен: {$filePath}");
         $this->info("Всего объявлений экспортировано: " . $advertisements->count());

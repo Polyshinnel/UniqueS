@@ -1084,7 +1084,7 @@ class CompanyController extends Controller
             // Обновляем статусы товаров
             $company->products()
                 ->whereNotIn('status_id', $excludedProductStatuses)
-                ->update(['status_id' => $holdProductStatus->id]);
+                ->update(['status_id' => $holdProductStatus->id, 'status_entered_at' => now(), 'sale_cycle_started_at' => null, 'actualization_started_at' => null]);
 
             // 5. Создаем системные логи для каждого товара
             $systemLogType = LogType::where('name', 'Системный')->first();
@@ -1113,7 +1113,7 @@ class CompanyController extends Controller
                     // Обновляем статусы объявлений
                     $product->advertisements()
                         ->whereNotIn('status_id', $excludedAdvertisementStatuses)
-                        ->update(['status_id' => $holdAdvertisementStatus->id]);
+                        ->update(['status_id' => $holdAdvertisementStatus->id, 'published_at' => now(), 'manually_activated' => false]);
 
                     // 8. Создаем системные логи для каждого объявления
                     foreach ($advertisementsToUpdate as $advertisement) {
@@ -1791,7 +1791,7 @@ class CompanyController extends Controller
             // Обновляем статусы товаров
             $company->products()
                 ->whereNotIn('status_id', $excludedProductStatuses)
-                ->update(['status_id' => $refuseProductStatus->id]);
+                ->update(['status_id' => $refuseProductStatus->id, 'status_entered_at' => now(), 'sale_cycle_started_at' => null, 'actualization_started_at' => null]);
 
             // 5. Создаем системные логи для каждого товара
             $systemLogType = LogType::where('name', 'Системный')->first();
@@ -1819,7 +1819,7 @@ class CompanyController extends Controller
                     // Обновляем статусы объявлений
                     $product->advertisements()
                         ->whereNotIn('status_id', $excludedAdvertisementStatuses)
-                        ->update(['status_id' => $archiveAdvertisementStatus->id]);
+                        ->update(['status_id' => $archiveAdvertisementStatus->id, 'manually_activated' => false]);
 
                     // 8. Создаем системные логи для каждого объявления
                     foreach ($advertisementsToUpdate as $advertisement) {
@@ -2069,7 +2069,7 @@ class CompanyController extends Controller
             // Обновляем статусы товаров
             $company->products()
                 ->whereNotIn('status_id', $excludedProductStatuses)
-                ->update(['status_id' => $secondPriorityProductStatus->id]);
+                ->update(['status_id' => $secondPriorityProductStatus->id, 'status_entered_at' => now(), 'sale_cycle_started_at' => null, 'actualization_started_at' => null]);
 
             // 4. Создаем системные логи для каждого товара
             $systemLogType = LogType::where('name', 'Системный')->first();
@@ -2097,7 +2097,7 @@ class CompanyController extends Controller
                     // Обновляем статусы объявлений
                     $product->advertisements()
                         ->whereNotIn('status_id', $excludedAdvertisementStatuses)
-                        ->update(['status_id' => $archiveAdvertisementStatus->id]);
+                        ->update(['status_id' => $archiveAdvertisementStatus->id, 'manually_activated' => false]);
 
                     // 7. Создаем системные логи для каждого объявления
                     foreach ($advertisementsToUpdate as $advertisement) {

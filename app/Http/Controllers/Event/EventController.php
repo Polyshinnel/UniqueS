@@ -156,6 +156,7 @@ class EventController extends Controller
             $allActions->push([
                 'id' => $action->id,
                 'type' => 'product',
+                'title' => $action->title,
                 'action' => $action->action,
                 'expired_at' => $action->expired_at,
                 'created_at' => $action->created_at,
@@ -292,6 +293,7 @@ class EventController extends Controller
             $allActions->push([
                 'id' => $action->id,
                 'type' => 'product',
+                'title' => $action->title,
                 'action' => $action->action,
                 'expired_at' => $action->expired_at,
                 'created_at' => $action->created_at,

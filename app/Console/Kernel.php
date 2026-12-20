@@ -20,10 +20,10 @@ class Kernel extends ConsoleKernel
         // Проверка объявлений в резерве и автоматический перевод в ревизию через 7 дней
         $schedule->command('advertisements:check-reserved')->daily();
 
-        // Проверка объявлений в продаже и автоматический перевод в ревизию через 30 дней
-        $schedule->command('advertisements:check-active')->daily();
+        // Проверка сроков продажи и актуализации перед очередным экспортом.
+        $schedule->command('advertisements:check-active')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('app:check-hold-adv')->daily();
-        $schedule->command('advertisements:export-xml')->everyFiveMinutes();
+        $schedule->command('advertisements:export-xml')->everyMinute()->withoutOverlapping();
 
         // Копирование медиафайлов товаров в webserv/products каждый день в 00:00
         $schedule->command('products:copy-media-to-webserv')->dailyAt('00:00');

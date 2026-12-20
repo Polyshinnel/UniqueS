@@ -51,7 +51,7 @@
                 <div class="status-badge" style="background-color: {{ $advertisement->status?->color ?? '#6c757d' }}; color: white;">
                     {{ $advertisement->status_name }}
                 </div>
-                @if($advertisement->status && $advertisement->status->name === 'Ревизия' && (auth()->id() === $advertisement->created_by || (auth()->user()->role && auth()->user()->role->name === 'Администратор')))
+                @if($advertisement->canActivate() && (auth()->user()->role?->name === 'Администратор' || (auth()->user()->role?->name !== 'Региональный представитель' && in_array(auth()->id(), [$advertisement->created_by, $advertisement->product?->owner_id], true))))
                     <button type="button" class="btn btn-success btn-sm activate-btn" onclick="activateAdvertisement()" title="Активировать объявление">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20,6 9,17 4,12"></polyline>
@@ -5245,7 +5245,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Функция для активации объявления (перевод из статуса "Ревизия" в "В продаже")
+// Ручная активация объявления.
 function activateAdvertisement() {
     const modal = document.getElementById('activateAdvertisementModal');
     const textarea = document.getElementById('activationComment');

@@ -27,6 +27,8 @@ use Illuminate\Support\Str;
 use App\Models\AdvLog;
 use App\Models\AdvAction;
 use App\Models\LogType;
+use App\Services\EquipmentLifecycle;
+use Illuminate\Support\Facades\DB;
 
 class AdvertisementController extends Controller
 {
@@ -318,7 +320,7 @@ class AdvertisementController extends Controller
             'main_img' => $request->main_img,
             'status_id' => AdvertisementStatus::where('name', 'В продаже')->first()->id,
             'created_by' => auth()->id() ?? 1, // Временно используем id=1
-            'published_at' => now(), // Устанавливаем дату публикации при создании
+            'manually_activated' => false,
         ]);
 
         // Устанавливаем has_advertise=true для товара
@@ -531,9 +533,12 @@ class AdvertisementController extends Controller
             ->with('success', 'Объявление успешно удалено!');
     }
 
-    public function publish(Advertisement $advertisement)
+    public function publish(Request $request, Advertisement $advertisement, EquipmentLifecycle $lifecycle)
     {
-        $advertisement->publish();
+        $response = $this->activate($request, $advertisement, $lifecycle);
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
 
         return redirect()->route('advertisements.show', $advertisement)
             ->with('success', 'Объявление опубликовано!');
@@ -1687,65 +1692,75 @@ class AdvertisementController extends Controller
             'comment' => 'required|string|min:1'
         ]);
 
-        $oldStatus = $advertisement->status;
-        $newStatus = AdvertisementStatus::find($request->status_id);
+        return DB::transaction(function () use ($request, $advertisement) {
+            $product = Product::with('status')->lockForUpdate()->find($advertisement->product_id);
+            if (! $product) {
+                return response()->json(['success' => false, 'message' => 'Объявление не связано с товаром'], 400);
+            }
 
-        // Проверяем, что объявление связано с товаром
-        if (!$advertisement->product) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Объявление не связано с товаром'
-            ], 400);
-        }
+            $advertisement = Advertisement::query()->lockForUpdate()->findOrFail($advertisement->id);
+            $oldStatus = $advertisement->status;
+            $newStatus = AdvertisementStatus::findOrFail($request->status_id);
 
-        // Проверяем статус товара при переводе объявления в статусы: Ревизия, Активное, Резерв
-        $restrictedStatuses = ['Ревизия', 'Активное', 'Резерв'];
-        if (in_array($newStatus->name, $restrictedStatuses)) {
-            $product = $advertisement->product;
-            $productStatus = $product->status;
-
-            if ($productStatus && in_array($productStatus->name, ['Холд', 'Отказ'])) {
+            if (in_array($newStatus->name, ['Ревизия', 'Активное', 'Резерв', 'В продаже', 'Актуализация'], true)
+                && in_array($product->status?->name, ['Холд', 'Отказ', 'Продано'], true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Нельзя перевести объявление в статус '{$newStatus->name}', так как связанный товар находится в статусе '{$productStatus->name}'. Сначала переведите товар из статуса '{$productStatus->name}'.",
-                    'product_status' => $productStatus->name,
-                    'product_id' => $product->id
+                    'message' => "Нельзя перевести объявление в статус '{$newStatus->name}', так как связанный товар находится в статусе '{$product->status->name}'. Сначала переведите товар из статуса '{$product->status->name}'.",
+                    'product_status' => $product->status->name,
+                    'product_id' => $product->id,
                 ], 400);
             }
-        }
 
-        // Подготавливаем данные для обновления
-        $updateData = ['status_id' => $request->status_id];
+            if ($oldStatus?->id === $newStatus->id) {
+                return response()->json(['success' => true, 'message' => 'Статус объявления не изменился']);
+            }
+
+            if (in_array($newStatus->name, ['В продаже', 'Активное', 'Актуализация'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $newStatus->name === 'Актуализация'
+                        ? 'Измените статус связанного товара.'
+                        : 'Для публикации используйте кнопку «Активировать».',
+                ], 422);
+            }
+
+            // Подготавливаем данные для обновления
+            $updateData = ['status_id' => $request->status_id];
+            if ($newStatus->name !== 'Резерв') {
+                $updateData['manually_activated'] = false;
+            }
         
-        // Если новый статус "В продаже", "Холд" или "Резерв", обновляем published_at
-        if (in_array($newStatus->name, ['В продаже', 'Холд', 'Резерв'])) {
-            $updateData['published_at'] = now();
-        }
+            // Дата нужна командам, которые обрабатывают прежние сроки резерва и холда.
+            if (in_array($newStatus->name, ['Холд', 'Резерв'], true)) {
+                $updateData['published_at'] = now();
+            }
         
-        // Обновляем статус объявления
-        $advertisement->update($updateData);
+            // Обновляем статус объявления
+            $advertisement->update($updateData);
 
-        // Создаем запись в логе
-        $userName = auth()->user()->name ?? 'Неизвестный пользователь';
-        $oldStatusName = $oldStatus && $oldStatus instanceof \App\Models\AdvertisementStatus ? $oldStatus->name : 'Не указан';
-        $newStatusName = $newStatus->name;
+            // Создаем запись в логе
+            $userName = auth()->user()->name ?? 'Неизвестный пользователь';
+            $oldStatusName = $oldStatus && $oldStatus instanceof \App\Models\AdvertisementStatus ? $oldStatus->name : 'Не указан';
+            $newStatusName = $newStatus->name;
 
-        $logMessage = "Пользователь {$userName} изменил статус объявления с '{$oldStatusName}' на '{$newStatusName}'. Комментарий: {$request->comment}";
+            $logMessage = "Пользователь {$userName} изменил статус объявления с '{$oldStatusName}' на '{$newStatusName}'. Комментарий: {$request->comment}";
 
-        $systemLogType = LogType::where('name', 'Системный')->first();
+            $systemLogType = LogType::where('name', 'Системный')->first();
 
-        $log = AdvLog::create([
-            'advertisement_id' => $advertisement->id,
-            'user_id' => auth()->id(),
-            'log' => $logMessage,
-            'type_id' => $systemLogType ? $systemLogType->id : null
-        ]);
+            $log = AdvLog::create([
+                'advertisement_id' => $advertisement->id,
+                'user_id' => auth()->id(),
+                'log' => $logMessage,
+                'type_id' => $systemLogType ? $systemLogType->id : null
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Статус объявления успешно обновлен',
-            'log' => $log->load(['type', 'user'])
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Статус объявления успешно обновлен',
+                'log' => $log->load(['type', 'user'])
+            ]);
+        });
     }
 
     /**
@@ -1766,92 +1781,28 @@ class AdvertisementController extends Controller
         ]);
     }
 
-    /**
-     * Активирует объявление (переводит из статуса "Ревизия" в "В продаже")
-     */
-    public function activate(Request $request, Advertisement $advertisement)
+    public function activate(Request $request, Advertisement $advertisement, EquipmentLifecycle $lifecycle)
     {
-        $request->validate([
-            'comment' => 'nullable|string|max:1000'
-        ]);
+        $request->validate(['comment' => 'nullable|string|max:1000']);
+        $user = $request->user();
+        abort_unless($user->role?->name === 'Администратор'
+            || ($user->role?->name !== 'Региональный представитель'
+                && in_array($user->id, [$advertisement->created_by, $advertisement->product?->owner_id], true)), 403);
 
-        try {
-            // Проверяем, что объявление находится в статусе "Ревизия"
-            if (!$advertisement->status || $advertisement->status->name !== 'Ревизия') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Можно активировать только объявления в статусе "Ревизия"'
-                ], 400);
-            }
-
-            // Проверяем, что объявление связано с товаром
-            if (!$advertisement->product) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Объявление не связано с товаром'
-                ], 400);
-            }
-
-            // Проверяем статус товара
-            $product = $advertisement->product;
-            $productStatus = $product->status;
-
-            if ($productStatus && in_array($productStatus->name, ['Холд', 'Отказ'])) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Нельзя активировать объявление, так как связанный товар находится в статусе '{$productStatus->name}'. Сначала переведите товар из статуса '{$productStatus->name}'.",
-                    'product_status' => $productStatus->name,
-                    'product_id' => $product->id
-                ], 400);
-            }
-
-            // Получаем статус "В продаже"
-            $activeStatus = AdvertisementStatus::where('name', 'В продаже')->first();
-            if (!$activeStatus) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Статус "В продаже" не найден в системе'
-                ], 500);
-            }
-
-            // Сохраняем старый статус для логирования
-            $oldStatusName = $advertisement->status ? $advertisement->status->name : 'Не указан';
-
-            // Обновляем статус объявления и published_at
-            $advertisement->update([
-                'status_id' => $activeStatus->id,
-                'published_at' => now()
-            ]);
-
-            // Создаем запись в логе
-            $userName = auth()->user()->name ?? 'Неизвестный пользователь';
-            $comment = $request->comment ? " Комментарий: {$request->comment}" : '';
-            $logMessage = "Пользователь {$userName} активировал объявление, переведя его из статуса '{$oldStatusName}' в статус '{$activeStatus->name}'.{$comment}";
-
-            $systemLogType = LogType::where('name', 'Системный')->first();
-
-            $log = AdvLog::create([
-                'advertisement_id' => $advertisement->id,
-                'user_id' => auth()->id(),
-                'log' => $logMessage,
-                'type_id' => $systemLogType ? $systemLogType->id : null
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Объявление успешно активировано',
-                'status_name' => $activeStatus->name,
-                'status_color' => $activeStatus->color,
-                'log' => $log->load(['type', 'user'])
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            throw $e;
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Ошибка при активации объявления: ' . $e->getMessage()
-            ], 500);
+        $log = $lifecycle->activate($advertisement, $request->input('comment'));
+        if (! $log) {
+            return response()->json(['success' => false, 'message' => 'Объявление уже активировано или товар недоступен.'], 422);
         }
+
+        $status = $advertisement->fresh('status')->status;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Объявление успешно активировано',
+            'status_name' => $status->name,
+            'status_color' => $status->color,
+            'log' => $log->load(['type', 'user']),
+        ]);
     }
 
     /**

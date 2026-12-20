@@ -33,10 +33,12 @@ class Advertisement extends Model
         'status_id',
         'created_by',
         'published_at',
+        'manually_activated',
     ];
 
     protected $casts = [
         'published_at' => 'datetime',
+        'manually_activated' => 'boolean',
         'check_data' => 'array',
         'loading_data' => 'array',
         'removal_data' => 'array',
@@ -216,21 +218,27 @@ class Advertisement extends Model
         return $this->status?->name ?? 'Неизвестный статус';
     }
 
-    // Проверить, опубликовано ли объявление
-    public function isPublished(): bool
+    public function canActivate(?Product $product = null): bool
     {
-        return $this->status instanceof AdvertisementStatus && $this->status->is_published && $this->published_at !== null;
+        $product ??= $this->product;
+        $status = $product?->status?->name;
+
+        return $status !== null
+            && ! in_array($status, ['Продано', 'Отказ'], true)
+            && ! ($status === 'В продаже' && $this->status_name === 'В продаже' && $this->manually_activated === true);
     }
 
-    // Опубликовать объявление
-    public function publish(): void
+    public function isPublished(): bool
     {
-        $activeStatus = AdvertisementStatus::where('name', 'В продаже')->first();
-        if ($activeStatus) {
-            $this->status_id = $activeStatus->id;
-            $this->published_at = now();
-            $this->save();
+        if (! $this->status?->is_published || ! $this->published_at
+            || in_array($this->product?->status?->name, ['Продано', 'Отказ'], true)
+            || $this->status_name === 'Продано') {
+            return false;
         }
+
+        return $this->status_name === 'Актуализация'
+            ? $this->manually_activated === true
+            : $this->manually_activated !== false;
     }
 
     // Методы для работы с данными проверки

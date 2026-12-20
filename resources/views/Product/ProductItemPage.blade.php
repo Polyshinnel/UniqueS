@@ -4911,7 +4911,12 @@ function displayActions(actions) {
         
         const actionText = document.createElement('p');
         actionText.className = 'action-text';
-        actionText.textContent = action.action;
+        if (action.title) {
+            const title = document.createElement('strong');
+            title.textContent = action.title;
+            actionText.append(title, document.createElement('br'));
+        }
+        actionText.append(document.createTextNode(action.action));
         
         const actionDate = document.createElement('span');
         actionDate.className = 'action-date';

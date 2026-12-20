@@ -500,7 +500,7 @@ class GuidesImportExport extends Controller
     public function exportAdvertisements()
     {
         try {
-            $allowedStatuses = ['В продаже', 'Ревизия', 'Холд', 'Резерв'];
+            $allowedStatuses = ['В продаже', 'Актуализация', 'Ревизия', 'Холд', 'Резерв'];
 
             $advertisements = Advertisement::with([
                 'creator',

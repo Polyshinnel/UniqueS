@@ -107,6 +107,7 @@
                             
                             <td class="task-action-cell">
                                 <div class="task-action-text">
+                                    @if(!empty($task['title']))<strong>{{ $task['title'] }}</strong><br>@endif
                                     {{ $task['action'] }}
                                 </div>
                             </td>

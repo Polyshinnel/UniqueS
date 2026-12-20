@@ -15,7 +15,19 @@ class Product extends Model
 
     protected $casts = [
         'has_advertise' => 'boolean',
+        'status_entered_at' => 'datetime',
+        'sale_cycle_started_at' => 'datetime',
+        'actualization_started_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $product): void {
+            if ($product->isDirty('status_id')) {
+                $product->status_entered_at = now();
+            }
+        });
+    }
 
     // Связи
     public function category(): BelongsTo

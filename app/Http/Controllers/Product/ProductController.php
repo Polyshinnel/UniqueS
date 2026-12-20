@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Product;
 
 use App\Http\Controllers\Controller;
 use App\Support\FilterOptions;
+use App\Services\EquipmentLifecycle;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductCategories;
@@ -779,7 +780,7 @@ class ProductController extends Controller
         
         $companies = $companiesQuery->get();
         $categories = ProductCategories::all();
-        $statuses = ProductStatus::where('active', true)->get();
+        $statuses = ProductStatus::where('active', true)->orWhere('id', $product->status_id)->get();
 
         return view('Product.ProductEditPage', compact('product', 'companies', 'categories', 'statuses'));
     }
@@ -818,26 +819,31 @@ class ProductController extends Controller
         // Сохраняем старое значение категории для сравнения
         $oldCategoryId = $product->category_id;
 
-        // Обновляем товар
-        $product->update([
-            'name' => $request->name,
-            'warehouse_id' => $warehouse ? $warehouse->id : $product->warehouse_id,
-            'company_id' => $request->company_id,
-            'category_id' => $request->category_id,
-            'status_id' => $request->status_id,
-            'main_chars' => $request->main_chars,
-            'mark' => $request->mark,
-            'complectation' => $request->complectation,
-            'status_comment' => $request->status_comment,
-            'loading_type' => $request->loading_type,
-            'loading_comment' => $request->loading_comment,
-            'removal_type' => $request->removal_type,
-            'removal_comment' => $request->removal_comment,
-            'payment_method' => $request->payment_method,
-            'purchase_price' => $request->purchase_price,
-            'payment_comment' => $request->payment_comment,
-            'common_commentary_after' => $request->common_commentary_after,
-        ]);
+        DB::transaction(function () use ($product, $request, $warehouse) {
+            $lockedProduct = Product::with('status')->lockForUpdate()->findOrFail($product->id);
+            // Обновляем товар
+            $lockedProduct->update([
+                'name' => $request->name,
+                'warehouse_id' => $warehouse ? $warehouse->id : $product->warehouse_id,
+                'company_id' => $request->company_id,
+                'category_id' => $request->category_id,
+                'main_chars' => $request->main_chars,
+                'mark' => $request->mark,
+                'complectation' => $request->complectation,
+                'status_comment' => $request->status_comment,
+                'loading_type' => $request->loading_type,
+                'loading_comment' => $request->loading_comment,
+                'removal_type' => $request->removal_type,
+                'removal_comment' => $request->removal_comment,
+                'payment_method' => $request->payment_method,
+                'purchase_price' => $request->purchase_price,
+                'payment_comment' => $request->payment_comment,
+                'common_commentary_after' => $request->common_commentary_after,
+            ]);
+
+            $this->applyStatusChange($lockedProduct, (int) $request->status_id);
+        }, 3);
+        $product->refresh();
 
         // Обновляем категорию в связанных объявлениях, если категория изменилась
         if ($oldCategoryId != $request->category_id && $request->category_id) {
@@ -1212,47 +1218,14 @@ class ProductController extends Controller
         try {
             DB::beginTransaction();
 
-            // Сохраняем старый статус
+            $product = Product::with('status')->lockForUpdate()->findOrFail($product->id);
             $oldStatus = $product->status;
+            if (! $this->applyStatusChange($product, (int) $validated['status_id'])) {
+                DB::commit();
 
-            // Обновляем статус товара
-            $product->update([
-                'status_id' => $validated['status_id']
-            ]);
-
-            $product->load('status');
-
-            // Получаем новый статус
+                return response()->json(['success' => true, 'status' => $oldStatus, 'message' => 'Статус товара не изменился']);
+            }
             $newStatus = $product->status;
-
-            // Проверяем, нужно ли создать задачу для создания объявления
-            if ($newStatus->name === 'В продаже') {
-                $hasAdvertisement = $product->advertisements()->exists();
-                
-                if (!$hasAdvertisement) {
-                    ProductAction::create([
-                        'product_id' => $product->id,
-                        'user_id' => $product->owner_id ?? auth()->id(),
-                        'action' => 'Подготовить и опубликовать объявление на товар',
-                        'expired_at' => now()->addDays(1),
-                        'status' => false
-                    ]);
-                }
-            }
-
-            // Проверяем, нужно ли создать задачу для ревизии товара
-            if ($newStatus->name === 'Ревизия') {
-                ProductAction::create([
-                    'product_id' => $product->id,
-                    'user_id' => $product->owner_id ?? auth()->id(),
-                    'action' => 'С поставщиком актуализировать статус товара, проверить наличие, подтвердить цену',
-                    'expired_at' => now()->addDays(1),
-                    'status' => false
-                ]);
-            }
-
-            // Обновляем статус связанных объявлений
-            $this->updateAdvertisementStatuses($product, $oldStatus, $newStatus);
 
             // Создаем запись в логе
             $commentLogType = LogType::where('name', 'Комментарий')->first();
@@ -2403,12 +2376,55 @@ class ProductController extends Controller
         ]);
     }
 
+    private function applyStatusChange(Product $product, int $statusId): bool
+    {
+        if ((int) $product->status_id === $statusId) {
+            return false;
+        }
+
+        $oldStatus = $product->status;
+        $newStatus = ProductStatus::findOrFail($statusId);
+        $product->update([
+            'status_id' => $statusId,
+            'sale_cycle_started_at' => null,
+            'actualization_started_at' => $newStatus->name === EquipmentLifecycle::ACTUALIZATION ? now() : null,
+        ]);
+        $product->setRelation('status', $newStatus);
+
+        $lifecycle = app(EquipmentLifecycle::class);
+        if ($newStatus->name === EquipmentLifecycle::ACTUALIZATION
+            || ($newStatus->name === EquipmentLifecycle::REVIEW
+                && in_array($oldStatus?->name, ['Резерв', 'Холд', EquipmentLifecycle::ACTUALIZATION], true))) {
+            $lifecycle->createTask($product, $newStatus->name);
+        } elseif ($newStatus->name === EquipmentLifecycle::REVIEW) {
+            ProductAction::create([
+                'product_id' => $product->id,
+                'user_id' => $product->owner_id ?? auth()->id(),
+                'action' => 'С поставщиком актуализировать статус товара, проверить наличие, подтвердить цену',
+                'expired_at' => now()->addDay(),
+                'status' => false,
+            ]);
+        } elseif ($newStatus->name === EquipmentLifecycle::SALE && ! $product->advertisements()->exists()) {
+            ProductAction::create([
+                'product_id' => $product->id,
+                'user_id' => $product->owner_id ?? auth()->id(),
+                'action' => 'Подготовить и опубликовать объявление на товар',
+                'expired_at' => now()->addDay(),
+                'status' => false,
+            ]);
+        }
+
+        $this->updateAdvertisementStatuses($product, $oldStatus, $newStatus);
+
+        return true;
+    }
+
     /**
      * Обновляет статус связанных объявлений при смене статуса товара
      */
     private function updateAdvertisementStatuses(Product $product, $oldStatus, $newStatus)
     {
-        $advertisements = $product->advertisements()->get();
+        $advertisements = $product->advertisements()->with('status')->lockForUpdate()->get();
 
         if ($advertisements->isEmpty()) {
             return;
@@ -2438,6 +2454,16 @@ class ProductController extends Controller
             
             // Подготавливаем данные для обновления
             $updateData = ['status_id' => $newAdvertisementStatus->id];
+            if (! in_array($newStatus->name, ['Актуализация', 'Резерв'], true)
+                || ($newStatus->name === 'Актуализация' && ($oldStatus?->name !== 'В продаже' || $oldAdvertisementStatus?->name !== 'В продаже'))) {
+                $updateData['manually_activated'] = false;
+            }
+            if ($oldAdvertisementStatus?->id === $newAdvertisementStatus->id) {
+                if (array_key_exists('manually_activated', $updateData)) {
+                    $advertisement->update(['manually_activated' => false]);
+                }
+                continue;
+            }
             
             // Если новый статус "В продаже", "Холд" или "Резерв", обновляем published_at
             if (in_array($newAdvertisementStatusName, ['В продаже', 'Холд', 'Резерв'])) {
@@ -2464,6 +2490,7 @@ class ProductController extends Controller
     {
         $statusMapping = [
             'Ревизия' => 'Ревизия',
+            'Актуализация' => 'Актуализация',
             'В продаже' => 'Ревизия', 
             'Резерв' => 'Резерв',
             'Холд' => 'Холд',
