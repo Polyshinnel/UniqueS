@@ -100,19 +100,7 @@ class EmployeeTransferService
                     Advertisement::whereIn('product_id', $products->select('id'))->update(['created_by' => $targetId]);
                 }
 
-                // Transfer both upcoming and overdue tasks, preserving completed history
-                // and assignments belonging to other employees.
-                CompanyActions::whereIn('company_id', $ids)
-                    ->where('user_id', $snapshot['source']->id)->where('status', false)
-                    ->update(['user_id' => $targetId]);
-                ProductAction::whereIn('product_id', Product::whereIn('company_id', $ids)->select('id'))
-                    ->where('user_id', $snapshot['source']->id)->where('status', false)
-                    ->update(['user_id' => $targetId]);
-                AdvAction::whereIn('advertisement_id', Advertisement::whereIn(
-                    'product_id', Product::whereIn('company_id', $ids)->select('id')
-                )->select('id'))
-                    ->where('user_id', $snapshot['source']->id)->where('status', false)
-                    ->update(['user_id' => $targetId]);
+                $this->transferTasks($ids, $snapshot['source']->id, $targetId);
 
                 CompanyLog::insert(array_map(fn ($id) => [
                     'company_id' => $id,
@@ -126,6 +114,25 @@ class EmployeeTransferService
 
             return ['transferred' => $snapshot['eligible'], 'remaining' => $snapshot['remaining']];
         });
+    }
+
+    public function transferTasks(array $companyIds, ?int $sourceId, int $targetId): void
+    {
+        if ($sourceId === null || $sourceId === $targetId || !$companyIds) {
+            return;
+        }
+
+        CompanyActions::whereIn('company_id', $companyIds)
+            ->where('user_id', $sourceId)->where('status', false)
+            ->update(['user_id' => $targetId]);
+        ProductAction::whereIn('product_id', Product::whereIn('company_id', $companyIds)->select('id'))
+            ->where('user_id', $sourceId)->where('status', false)
+            ->update(['user_id' => $targetId]);
+        AdvAction::whereIn('advertisement_id', Advertisement::whereIn(
+            'product_id', Product::whereIn('company_id', $companyIds)->select('id')
+        )->select('id'))
+            ->where('user_id', $sourceId)->where('status', false)
+            ->update(['user_id' => $targetId]);
     }
 
     private function column(string $role): string

@@ -127,6 +127,52 @@ class EmployeeTransferTasksTest extends TestCase
         $this->assertDatabaseCount('company_logs', 0);
     }
 
+    /** @dataProvider roles */
+    public function test_changing_a_company_assignee_transfers_only_their_open_tasks(string $role): void
+    {
+        $source = $this->employee(EmployeeTransferService::ROLES[$role]);
+        $target = $this->employee(EmployeeTransferService::ROLES[$role]);
+        $admin = $this->employee('Администратор');
+        $warehouse = Warehouses::create(['name' => 'Склад']);
+        $target->warehouses()->attach($warehouse);
+        $entities = $this->entities($source, $warehouse);
+        $otherEntities = $this->entities($source, $warehouse);
+        $moving = $unchanged = [];
+
+        foreach ([$entities, $otherEntities] as $index => $group) {
+            foreach ($group as [$model, $foreignKey, $entity]) {
+                foreach ([[$source, false, 3], [$source, false, -3], [$source, true, -1], [$admin, false, 1]] as [$assignee, $complete, $days]) {
+                    $task = $model::create([
+                        $foreignKey => $entity->id, 'user_id' => $assignee->id,
+                        'action' => 'Задача', 'status' => $complete,
+                        'expired_at' => now()->addDays($days), 'completed_at' => $complete ? now() : null,
+                    ]);
+                    if ($index === 0 && $assignee->id === $source->id && !$complete) {
+                        $moving[] = [$task, $task->getRawOriginal()];
+                    } else {
+                        $unchanged[] = [$task, $task->getRawOriginal()];
+                    }
+                }
+            }
+        }
+
+        $company = $entities[0][2];
+        $endpoint = $role === 'manager' ? 'change-owner' : 'change-regional';
+        $field = $role === 'manager' ? 'new_owner_id' : 'new_regional_id';
+        $this->actingAs($admin)->patchJson("/company/{$company->id}/{$endpoint}", [$field => $target->id])->assertOk();
+
+        foreach ($moving as [$task, $before]) {
+            $task->refresh();
+            $this->assertSame($target->id, (int) $task->user_id);
+            foreach (['action', 'expired_at', 'status', 'completed_at', 'created_at'] as $attribute) {
+                $this->assertSame($before[$attribute], $task->getRawOriginal($attribute));
+            }
+        }
+        foreach ($unchanged as [$task, $before]) {
+            $this->assertSame($before, $task->refresh()->getRawOriginal());
+        }
+    }
+
     private function employee(string $role): User
     {
         return User::factory()->create(['role_id' => RoleList::where('name', $role)->firstOrFail()->id, 'active' => true]);

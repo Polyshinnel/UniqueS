@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\EmployeeTransferService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -112,6 +113,7 @@ class Company extends Model
         \DB::beginTransaction();
         
         try {
+            $previousOwnerId = $this->owner_user_id;
             // Обновляем ответственного в компании
             $this->owner_user_id = $newOwnerId;
             $this->save();
@@ -122,6 +124,8 @@ class Company extends Model
             // Обновляем created_by для всех объявлений товаров компании
             $productIds = $this->products()->pluck('id');
             Advertisement::whereIn('product_id', $productIds)->update(['created_by' => $newOwnerId]);
+
+            app(EmployeeTransferService::class)->transferTasks([$this->id], $previousOwnerId, $newOwnerId);
 
             \DB::commit();
             return true;
@@ -214,12 +218,15 @@ class Company extends Model
         \DB::beginTransaction();
         
         try {
+            $previousRegionalId = $this->regional_user_id;
             // Обновляем регионального представителя в компании
             $this->regional_user_id = $newRegionalId;
             $this->save();
 
             // Обновляем regional_id для всех товаров компании
             $this->products()->update(['regional_id' => $newRegionalId]);
+
+            app(EmployeeTransferService::class)->transferTasks([$this->id], $previousRegionalId, $newRegionalId);
 
             \DB::commit();
             return true;
