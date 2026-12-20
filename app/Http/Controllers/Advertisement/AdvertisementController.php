@@ -135,7 +135,12 @@ class AdvertisementController extends Controller
             });
         }
 
-        $advertisements = $advertisementsQuery->orderBy('id', 'desc')->paginate(20)->withQueryString();
+        $advertisements = $advertisementsQuery
+            ->leftJoin('advertisement_margin_levels as margin_levels', 'margin_levels.advertisement_id', '=', 'advertisements.id')
+            ->select('advertisements.*', 'margin_levels.margin_level as list_margin_level')
+            ->orderBy('advertisements.id', 'desc')
+            ->paginate(20)
+            ->withQueryString();
 
         // Получаем данные для фильтров с учетом прав доступа
         $filterData = $this->getFilterData($user, $availableRecords);
@@ -1807,6 +1812,8 @@ class AdvertisementController extends Controller
                 'status_color' => $activeStatus->color,
                 'log' => $log->load(['type', 'user'])
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,

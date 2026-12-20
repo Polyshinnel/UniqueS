@@ -16,6 +16,12 @@
 
     <div class="guides-content">
         <div class="guides-grid">
+            <a href="{{ route('margin-settings.edit') }}" class="guide-card">
+                <div class="guide-card-content">
+                    <h3 class="guide-card-title">Маркетинговая классификация — маржинальность (M)</h3>
+                    <p class="guide-card-description">Настройка границ потенциальной маржи</p>
+                </div>
+            </a>
             <a href="/guide/users" class="guide-card">
                 <div class="guide-card-icon">
                     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

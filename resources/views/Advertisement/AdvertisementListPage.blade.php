@@ -306,6 +306,15 @@
                     <td class="advertisement-info-cell">
                         <div class="advertisement-info">
                             <div class="advertisement-sku">{{ $advertisement->product->sku ?? 'КЛГ-001-' . $advertisement->created_at->format('dmy') . '-' . $advertisement->id }}</div>
+                            @php
+                                $marginLevel = $advertisement->list_margin_level;
+                                $marginColor = $marginLevel ? \App\Support\MarginLevels::color($marginLevel) : null;
+                            @endphp
+                            @if($marginLevel)
+                                <span class="advertisement-margin" tabindex="0" style="border-color: {{ $marginColor }}; background-color: {{ $marginColor }}1a" title="{{ \App\Support\MarginLevels::NAMES[$marginLevel] }}" aria-label="Уровень {{ $marginLevel }} — {{ \App\Support\MarginLevels::NAMES[$marginLevel] }}">Уровень {{ $marginLevel }}</span>
+                            @else
+                                <span class="advertisement-margin advertisement-margin-unknown" title="Укажите закупочную и продажную цены">M не определён</span>
+                            @endif
                             <div class="advertisement-name">{{ $advertisement->title }}</div>
                             <div class="advertisement-image">
                                 <a href="{{ route('advertisements.show', $advertisement) }}">
@@ -1201,6 +1210,22 @@ function closeCompanyCard() {
     border-radius: 4px;
     display: inline-block;
     width: fit-content;
+}
+
+.advertisement-margin {
+    width: fit-content;
+    padding: 3px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    color: #333;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: help;
+}
+
+.advertisement-margin-unknown {
+    border-color: #9ca3af;
+    background-color: #f3f4f6;
 }
 
 .advertisement-name {

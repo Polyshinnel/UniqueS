@@ -1284,6 +1284,9 @@ class ProductController extends Controller
                 'message' => 'Статус товара успешно обновлен'
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([

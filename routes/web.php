@@ -162,6 +162,8 @@ Route::get('/', function () {
 // Защищенные роуты для справочников (только для администраторов)
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/guide', [GuidesMain::class, 'index']);
+    Route::get('/guide/margin-settings', [\App\Http\Controllers\Guides\MarginSettingsController::class, 'edit'])->name('margin-settings.edit');
+    Route::put('/guide/margin-settings', [\App\Http\Controllers\Guides\MarginSettingsController::class, 'update'])->name('margin-settings.update');
     Route::get('/guide/users', [GuidesUsers::class, 'index'])->name('users.index');
     Route::get('/guide/users/transfer', [\App\Http\Controllers\Guides\EmployeeTransferController::class, 'index'])->name('users.transfer');
     Route::get('/guide/users/transfer/options', [\App\Http\Controllers\Guides\EmployeeTransferController::class, 'options'])->name('users.transfer.options');

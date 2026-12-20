@@ -42,6 +42,37 @@ class Advertisement extends Model
         'show_price' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $advertisement) {
+            if ($advertisement->exists && ! $advertisement->isDirty('status_id')) {
+                return;
+            }
+            $status = AdvertisementStatus::find($advertisement->status_id);
+            if (! $status || ! in_array($status->name, ['В продаже', 'Активное', 'Резерв'], true)) {
+                return;
+            }
+            // Preserve existing published advertisements when moving between selling statuses.
+            if ($advertisement->exists) {
+                $oldStatus = AdvertisementStatus::find($advertisement->getOriginal('status_id'));
+                if ($oldStatus && in_array($oldStatus->name, ['В продаже', 'Активное', 'Резерв'], true)) {
+                    return;
+                }
+            }
+            $purchasePrice = Product::whereKey($advertisement->product_id)->value('purchase_price');
+            if ($purchasePrice === null || $advertisement->adv_price === null || $advertisement->adv_price === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'adv_price' => 'Для публикации укажите закупочную и продажную цены.',
+                ]);
+            }
+        });
+    }
+
+    public function getMarginLevelAttribute(): ?string
+    {
+        return $this->exists ? \App\Support\MarginLevels::forAdvertisement($this->id) : null;
+    }
+
     // Связь с товаром
     public function product(): BelongsTo
     {
@@ -193,7 +224,7 @@ class Advertisement extends Model
     // Опубликовать объявление
     public function publish(): void
     {
-        $activeStatus = AdvertisementStatus::where('name', 'Активное')->first();
+        $activeStatus = AdvertisementStatus::where('name', 'В продаже')->first();
         if ($activeStatus) {
             $this->status_id = $activeStatus->id;
             $this->published_at = now();
