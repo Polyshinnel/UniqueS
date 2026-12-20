@@ -689,36 +689,14 @@ function toggleFilters() {
     }
 }
 
-// Функция для автоматического поиска при вводе
+// Поиск по нажатию Enter
 function setupSearchInput() {
     const searchInput = document.getElementById('search');
-    let searchTimeout;
-    
+
     if (searchInput) {
-        // Обработчик ввода с задержкой
-        searchInput.addEventListener('input', function() {
-            clearTimeout(searchTimeout);
-            
-            // Если введено меньше 3 символов, очищаем поиск
-            if (searchInput.value.trim().length < 3 && searchInput.value.trim().length > 0) {
-                return; // Не выполняем поиск, но и не очищаем поле
-            }
-            
-            searchTimeout = setTimeout(function() {
-                // Начинаем поиск только если введено минимум 3 символа
-                if (searchInput.value.trim().length >= 3) {
-                    searchInput.closest('form').submit();
-                } else if (searchInput.value.trim().length === 0) {
-                    // Если поле пустое, очищаем поиск
-                    searchInput.closest('form').submit();
-                }
-            }, 600); // Задержка 600мс после остановки ввода
-        });
-        
         // При нажатии Enter сразу отправляем форму (если есть минимум 3 символа или поле пустое)
         searchInput.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
-                clearTimeout(searchTimeout);
                 if (searchInput.value.trim().length >= 3 || searchInput.value.trim().length === 0) {
                     searchInput.closest('form').submit();
                 }
