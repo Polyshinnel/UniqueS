@@ -135,7 +135,9 @@ class ExportAdvertisementsToXml extends Command
             'creator.role',
             'product.owner.role',
             'product.regional.role'
-        ])->get();
+        ])->leftJoin('advertisement_margin_levels as margin_levels', 'margin_levels.advertisement_id', '=', 'advertisements.id')
+            ->select('advertisements.*', 'margin_levels.margin_level as export_margin_level')
+            ->get();
 
         // Добавляем объявления
         $this->info('Экспортирую объявления...');
@@ -150,6 +152,9 @@ class ExportAdvertisementsToXml extends Command
             // Основная информация
             $adElement->appendChild($dom->createElement('title', htmlspecialchars($advertisement->title ?? '', ENT_XML1, 'UTF-8')));
             $adElement->appendChild($dom->createElement('product_id', $advertisement->product_id ?? ''));
+            $adElement->appendChild($dom->createElement('partnership_level', $advertisement->product?->company?->partnership_level ?? ''));
+            $adElement->appendChild($dom->createElement('margin_level', $advertisement->export_margin_level ?? ''));
+            $adElement->appendChild($dom->createElement('liquidity_level', $advertisement->liquidity_level ?? ''));
             
             // Артикул объявления (равен артикулу товара)
             if ($advertisement->product && isset($advertisement->product->sku)) {
