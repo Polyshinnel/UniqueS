@@ -249,6 +249,10 @@
                     <td class="company-info-cell">
                         <div class="company-info">
                             <div class="company-sku">{{ $company->sku }}</div>
+                            @php
+                                $partnership = \App\Support\PartnershipLevels::LEVELS[$company->partnership_level];
+                            @endphp
+                            <span class="company-partnership" tabindex="0" style="border-color: {{ $partnership['color'] }}" title="{{ $partnership['name'] }}: {{ $partnership['description'] }}" aria-label="{{ $company->partnership_level }} — {{ $partnership['name'] }}. {{ $partnership['description'] }}">{{ $company->partnership_level }} — {{ $partnership['name'] }}</span>
                             <div class="company-name">{{ $company->name }}</div>
                             <a href="{{ route('companies.show', $company) }}" class="company-link">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1013,6 +1017,18 @@
     font-weight: 600;
     color: #133E71;
     line-height: 1.3;
+}
+
+.company-partnership {
+    width: fit-content;
+    padding: 3px 8px;
+    border-left: 4px solid;
+    border-radius: 4px;
+    background: #f8f9fa;
+    color: #333;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: help;
 }
 
 .company-link {

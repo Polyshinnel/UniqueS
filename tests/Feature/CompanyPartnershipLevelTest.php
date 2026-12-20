@@ -88,6 +88,24 @@ class CompanyPartnershipLevelTest extends TestCase
         $this->assertSame('P3', $company->fresh()->partnership_level);
     }
 
+    public function test_company_list_displays_level_with_its_description(): void
+    {
+        $this->withoutExceptionHandling();
+        $manager = User::factory()->create(['role_id' => 2]);
+        Company::factory()->create([
+            'owner_user_id' => $manager->id,
+            'company_status_id' => 1,
+            'sku' => 'TEST-PARTNER',
+            'partnership_level' => 'P4',
+        ]);
+
+        $this->actingAs($manager)->get(route('companies.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['TEST-PARTNER', 'P4 — Ненадёжный партнёр'])
+            ->assertSee('Низкий уровень доверия и повышенный риск обхода компании')
+            ->assertSee('#e57218');
+    }
+
     public function test_database_rejects_null(): void
     {
         $company = Company::factory()->create(['company_status_id' => 1]);
