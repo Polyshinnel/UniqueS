@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Advertisement;
 
 use App\Http\Controllers\Controller;
 use App\Support\FilterOptions;
+use App\Support\MarginLevels;
 use App\Models\Advertisement;
 use App\Models\AdvertisementMedia;
 use App\Models\Product;
@@ -145,7 +146,9 @@ class AdvertisementController extends Controller
         // Получаем данные для фильтров с учетом прав доступа
         $filterData = $this->getFilterData($user, $availableRecords);
 
-        return view('Advertisement.AdvertisementListPage', compact('advertisements', 'filterData'));
+        $marginDescriptions = MarginLevels::descriptions();
+
+        return view('Advertisement.AdvertisementListPage', compact('advertisements', 'filterData', 'marginDescriptions'));
     }
 
     /**
@@ -387,7 +390,9 @@ class AdvertisementController extends Controller
         $priceTypes = ProductPriceType::all();
         $advertisementStatuses = AdvertisementStatus::all();
 
-        return view('Advertisement.AdvertisementShowPage', compact('advertisement', 'checkStatuses', 'installStatuses', 'priceTypes', 'advertisementStatuses', 'lastLog', 'lastAction'));
+        $margin = MarginLevels::presentation($advertisement->margin_level, MarginLevels::descriptions());
+
+        return view('Advertisement.AdvertisementShowPage', compact('advertisement', 'checkStatuses', 'installStatuses', 'priceTypes', 'advertisementStatuses', 'lastLog', 'lastAction', 'margin'));
     }
 
     public function edit(Advertisement $advertisement)
@@ -1036,7 +1041,8 @@ class AdvertisementController extends Controller
                 'data' => [
                     'adv_price' => $advertisement->adv_price,
                     'adv_price_comment' => $advertisement->adv_price_comment,
-                    'show_price' => $advertisement->show_price
+                    'show_price' => $advertisement->show_price,
+                    'margin' => MarginLevels::presentation($advertisement->margin_level, MarginLevels::descriptions()),
                 ]
             ]);
         } catch (\Exception $e) {

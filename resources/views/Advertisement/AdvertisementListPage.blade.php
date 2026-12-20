@@ -311,7 +311,7 @@
                                 $marginColor = $marginLevel ? \App\Support\MarginLevels::color($marginLevel) : null;
                             @endphp
                             @if($marginLevel)
-                                <span class="advertisement-margin" tabindex="0" style="border-color: {{ $marginColor }}; background-color: {{ $marginColor }}1a" title="{{ \App\Support\MarginLevels::NAMES[$marginLevel] }}" aria-label="Уровень {{ $marginLevel }} — {{ \App\Support\MarginLevels::NAMES[$marginLevel] }}">Уровень {{ $marginLevel }}</span>
+                                <span class="advertisement-margin" tabindex="0" style="border-color: {{ $marginColor }}; background-color: {{ $marginColor }}1a" title="{{ $marginDescriptions[$marginLevel] }}" aria-label="{{ $marginDescriptions[$marginLevel] }}">Уровень {{ $marginLevel }}</span>
                             @else
                                 <span class="advertisement-margin advertisement-margin-unknown" title="Укажите закупочную и продажную цены">M не определён</span>
                             @endif

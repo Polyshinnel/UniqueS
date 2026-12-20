@@ -156,4 +156,32 @@ class MarginClassificationTest extends TestCase
         $response->assertOk()->assertSee('Уровень M3')->assertDontSee('Уровень M1');
     }
 
+    public function test_margin_descriptions_on_list_and_details_follow_settings_and_sale_updates(): void
+    {
+        $this->withoutExceptionHandling();
+        $product = $this->product();
+        $ad = $this->advertisement($product, '400000');
+        $this->actingAs(User::findOrFail($product->owner_id));
+        $details = $this->get(route('advertisements.show', $ad))->assertOk();
+        $details->assertSee('Уровень M1 — Отличная')->assertSee('от 300 000 ₽ включительно');
+        $this->assertSame(2, substr_count($details->getContent(), 'Уровень M1 — Отличная'));
+        $this->get(route('advertisements.index'))->assertOk()
+            ->assertSee('M1 — Отличная. Потенциальная маржа (цена продажи минус цена закупки): от 300 000 ₽ включительно.');
+
+        DB::table('margin_classification_settings')->where('id', 1)->update(['m1' => '450000.25']);
+        $this->get(route('advertisements.show', $ad))->assertOk()
+            ->assertSee('Уровень M2 — Хорошая')
+            ->assertSee('до 450 000,25 ₽ не включительно');
+        $this->get(route('advertisements.index'))->assertOk()
+            ->assertSee('M2 — Хорошая. Потенциальная маржа (цена продажи минус цена закупки): от 150 000 ₽ включительно до 450 000,25 ₽ не включительно.');
+
+        $this->patchJson('/advertisements/'.$ad->id.'/sale-info', [
+            'adv_price' => '600000.00', 'adv_price_comment' => 'Цена продажи', 'show_price' => true,
+        ])->assertOk()->assertJsonPath('data.margin.level', 'M1')
+            ->assertJsonPath('data.margin.description', 'M1 — Отличная. Потенциальная маржа (цена продажи минус цена закупки): от 450 000,25 ₽ включительно.');
+        $ad->update(['adv_price' => null]);
+        $this->get(route('advertisements.show', $ad))->assertOk()
+            ->assertSee('M не определён')->assertSee('Укажите закупочную и продажную цены.');
+    }
+
 }

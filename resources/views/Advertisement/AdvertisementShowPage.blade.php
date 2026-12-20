@@ -351,6 +351,10 @@
                         <span class="value">{{ $advertisement->published_at->format('d.m.Y H:i') }}</span>
                     </div>
                     @endif
+                    <div class="info-item">
+                        <span class="label">Уровень маржинальности:</span>
+                        <span class="value">@include('Advertisement.partials.margin-level', ['margin' => $margin])</span>
+                    </div>
                 </div>
             </div>
 
@@ -821,6 +825,11 @@
                         </div>
                     </div>
 
+                    <div class="payment-item">
+                        <strong>Уровень маржинальности:</strong>
+                        <div class="payment-content">@include('Advertisement.partials.margin-level', ['margin' => $margin])</div>
+                    </div>
+
                     <!-- Комментарий к продаже -->
                     <div class="payment-item">
                         <strong>Комментарий к продаже:</strong>
@@ -1126,6 +1135,25 @@
 </div>
 
 <style>
+.margin-level {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.margin-level-label {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.margin-level-description {
+    font-size: 12px;
+    color: #555;
+}
+
 /* Стили для отображения HTML-контента из редактора */
 .html-content {
     line-height: 1.6;
@@ -3777,6 +3805,17 @@ function savePurchaseBlock() {
 }
 
 // Функции для редактирования блока продажи
+function updateMarginDisplay(margin) {
+    document.querySelectorAll('[data-margin-level]').forEach(element => {
+        const label = element.querySelector('[data-margin-label]');
+        const description = element.querySelector('[data-margin-description]');
+        label.textContent = margin.label;
+        label.style.borderColor = margin.color || '#9ca3af';
+        label.style.backgroundColor = margin.color ? margin.color + '1a' : '#f3f4f6';
+        description.textContent = margin.description;
+    });
+}
+
 function editSaleBlock() {
     // Скрываем все контенты и показываем формы редактирования для блока продажи
     const fields = ['adv_price', 'adv_price_comment', 'show_price'];
@@ -3885,6 +3924,7 @@ function saveSaleBlock() {
         if (data.success) {
             // Обновляем отображение данными с сервера
             updateSaleDisplay(data.data || saleData);
+            if (data.data && data.data.margin) updateMarginDisplay(data.data.margin);
             
             // Сохраняем новые значения как оригинальные
             saveSaleOriginals(data.data || saleData);
