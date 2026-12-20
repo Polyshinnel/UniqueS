@@ -225,7 +225,7 @@ class Advertisement extends Model
 
         return $status !== null
             && ! in_array($status, ['Продано', 'Отказ'], true)
-            && ! ($status === 'В продаже' && $this->status_name === 'В продаже' && $this->manually_activated === true);
+            && $this->status_name !== 'В продаже';
     }
 
     public function isPublished(): bool

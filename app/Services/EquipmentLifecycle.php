@@ -37,20 +37,23 @@ class EquipmentLifecycle
 
             $now = now();
             $oldStatus = $advertisement->status_name;
+            $saleStatusId = AdvertisementStatus::where('name', self::SALE)->firstOrFail()->id;
             $returningToSale = $product->status->name !== self::SALE;
-            if ($returningToSale || ! $product->sale_cycle_started_at || $oldStatus !== self::SALE) {
-                $product->update([
-                    'status_id' => ProductStatus::where('name', self::SALE)->firstOrFail()->id,
-                    'sale_cycle_started_at' => $now,
-                    'actualization_started_at' => null,
-                ]);
-            }
+            $product->update([
+                'status_id' => ProductStatus::where('name', self::SALE)->firstOrFail()->id,
+                'sale_cycle_started_at' => $now,
+                'actualization_started_at' => null,
+            ]);
             if ($returningToSale) {
-                $product->advertisements()->whereKeyNot($advertisement->id)->update(['manually_activated' => false]);
+                $siblings = $product->advertisements()->whereKeyNot($advertisement->id);
+                (clone $siblings)->where('status_id', $saleStatusId)->update([
+                    'status_id' => AdvertisementStatus::where('name', self::REVIEW)->firstOrFail()->id,
+                ]);
+                $siblings->update(['manually_activated' => false]);
             }
 
             $advertisement->update([
-                'status_id' => AdvertisementStatus::where('name', self::SALE)->firstOrFail()->id,
+                'status_id' => $saleStatusId,
                 'published_at' => $now,
                 'manually_activated' => true,
             ]);

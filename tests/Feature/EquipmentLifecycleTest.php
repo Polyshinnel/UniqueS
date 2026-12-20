@@ -77,6 +77,43 @@ class EquipmentLifecycleTest extends TestCase
         $this->assertTrue($ad->fresh()->isPublished());
     }
 
+    public function test_legacy_sale_advertisement_does_not_offer_activation(): void
+    {
+        [$manager, $product, $ad] = $this->equipment();
+        $product->update(['status_id' => ProductStatus::where('name', 'В продаже')->value('id')]);
+        $ad->update([
+            'status_id' => AdvertisementStatus::where('name', 'В продаже')->value('id'),
+            'published_at' => now()->subDays(5),
+            'manually_activated' => null,
+        ]);
+
+        $this->actingAs($manager)->get(route('advertisements.show', $ad))
+            ->assertOk()->assertDontSee('onclick="activateAdvertisement()"', false);
+        $this->patchJson(route('advertisements.activate', $ad))->assertUnprocessable();
+        $this->assertTrue($ad->fresh()->published_at->eq($ad->published_at->startOfSecond()));
+        $this->assertNull($product->fresh()->sale_cycle_started_at);
+    }
+
+    public function test_correction_returns_only_explicitly_unactivated_sale_advertisements_to_revision(): void
+    {
+        [, , $ad] = $this->equipment();
+        $saleStatusId = AdvertisementStatus::where('name', 'В продаже')->value('id');
+        $ad->update(['status_id' => $saleStatusId]);
+        $legacy = $ad->replicate();
+        $legacy->manually_activated = null;
+        $legacy->save();
+        $activated = $ad->replicate();
+        $activated->manually_activated = true;
+        $activated->save();
+
+        $migration = require database_path('migrations/2026_12_21_000001_move_unactivated_advertisements_to_revision.php');
+        $migration->up();
+
+        $this->assertSame('Ревизия', $ad->fresh()->status_name);
+        $this->assertSame('В продаже', $legacy->fresh()->status_name);
+        $this->assertSame('В продаже', $activated->fresh()->status_name);
+    }
+
     public function test_product_status_does_not_activate_advertisement(): void
     {
         [$manager, $product, $ad] = $this->equipment();

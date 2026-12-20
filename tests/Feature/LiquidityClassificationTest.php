@@ -133,6 +133,10 @@ class LiquidityClassificationTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('advertisements.index'));
         $created = Advertisement::where('product_id', $product->id)->firstOrFail();
         $this->assertNull($created->liquidity_level);
-        $this->assertSame('В продаже', $created->status->name);
+        $this->assertSame('Ревизия', $created->status->name);
+        $this->get(route('advertisements.show', $created))->assertOk()->assertSee('onclick="activateAdvertisement()"', false);
+        $this->patchJson(route('advertisements.activate', $created))->assertOk();
+        $this->assertSame('В продаже', $created->fresh()->status->name);
+        $this->get(route('advertisements.show', $created))->assertOk()->assertDontSee('onclick="activateAdvertisement()"', false);
     }
 }

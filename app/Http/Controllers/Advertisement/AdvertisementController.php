@@ -265,6 +265,12 @@ class AdvertisementController extends Controller
             abort(403, 'Вы можете создавать объявления только для своих товаров.');
         }
 
+        if ($product->purchase_price === null || $request->input('adv_price') === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'adv_price' => 'Для публикации укажите закупочную и продажную цены.',
+            ]);
+        }
+
         // Проверяем, что товар находится в статусе "В продаже" и has_advertise=false
         if (!$product->status || $product->status->name !== 'В продаже') {
             abort(403, 'Можно создавать объявления только для товаров со статусом "В продаже".');
@@ -318,7 +324,7 @@ class AdvertisementController extends Controller
             'product_state' => $request->product_state,
             'product_available' => $request->product_available,
             'main_img' => $request->main_img,
-            'status_id' => AdvertisementStatus::where('name', 'В продаже')->first()->id,
+            'status_id' => AdvertisementStatus::where('name', 'Ревизия')->firstOrFail()->id,
             'created_by' => auth()->id() ?? 1, // Временно используем id=1
             'manually_activated' => false,
         ]);
