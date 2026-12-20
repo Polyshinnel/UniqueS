@@ -5,8 +5,8 @@
     $liquidityLevels = \App\Support\LiquidityLevels::LEVELS;
     $liquidity = $liquidityLevels[$liquidityLevel] ?? null;
 @endphp
-<section class="marketing-classification" aria-label="Маркетинговая классификация P/M/L">
-    <h4>Маркетинговая классификация P/M/L</h4>
+<section class="info-block marketing-classification" aria-label="Маркетинговая классификация P/M/L">
+    <div class="block-header"><h3>Маркетинговая классификация P/M/L</h3></div>
     <div class="marketing-classification-item">
         <strong>P — партнёрство</strong>
         @if($partnership)
@@ -39,8 +39,6 @@
     </div>
 </section>
 <style>
-.marketing-classification { border: 1px solid #d5dce5; border-radius: 8px; padding: 14px; background: #f8fafc; }
-.marketing-classification h4 { margin: 0 0 12px; color: #133e71; }
 .marketing-classification-item + .marketing-classification-item { border-top: 1px solid #e3e8ee; margin-top: 10px; padding-top: 10px; }
 .marketing-classification-item > strong { display: block; margin-bottom: 5px; }
 .marketing-classification-value { display: inline-block; border-left: 5px solid; padding: 4px 8px; }

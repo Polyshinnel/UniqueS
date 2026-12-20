@@ -821,10 +821,6 @@
                         </div>
                     </div>
 
-                    <div class="payment-item">
-                        @include('Advertisement.partials.marketing-classification')
-                    </div>
-
                     <!-- Комментарий к продаже -->
                     <div class="payment-item">
                         <strong>Комментарий к продаже:</strong>
@@ -871,6 +867,8 @@
                     </div>
                 </div>
             @endif
+
+            @include('Advertisement.partials.marketing-classification')
 
             @if($advertisement->additional_info || true)
                 <div class="info-block">
