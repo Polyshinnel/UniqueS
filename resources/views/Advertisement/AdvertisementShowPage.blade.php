@@ -352,8 +352,7 @@
                     </div>
                     @endif
                     <div class="info-item">
-                        <span class="label">Уровень маржинальности:</span>
-                        <span class="value">@include('Advertisement.partials.margin-level', ['margin' => $margin])</span>
+                        @include('Advertisement.partials.margin-level', ['margin' => $margin])
                     </div>
                     <div class="info-item">
                         <span class="label">Ликвидность (L):</span>
@@ -361,31 +360,22 @@
                             @php
                                 $liquidityLevels = \App\Support\LiquidityLevels::LEVELS;
                             @endphp
-                            @if(isset($liquidityLevels[$advertisement->liquidity_level]))
-                                <span style="color: {{ \App\Support\LiquidityLevels::color($advertisement->liquidity_level) }}; font-weight: bold;">● {{ $advertisement->liquidity_level }} — {{ $liquidityLevels[$advertisement->liquidity_level]['name'] }}</span>
-                                <div>{{ $liquidityLevels[$advertisement->liquidity_level]['description'] }}</div>
+                            @if(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement))
+                                <select name="liquidity_level" id="liquidity-level" aria-label="Ликвидность (L)" style="border: 2px solid {{ $advertisement->liquidity_level ? \App\Support\LiquidityLevels::color($advertisement->liquidity_level) : '#ccc' }}; border-radius: 4px; padding: 5px;" onchange="updateLiquidityLevel(this)">
+                                    <option value="">Не определена</option>
+                                    @foreach($liquidityLevels as $level => $details)
+                                        <option value="{{ $level }}" @selected($advertisement->liquidity_level === $level)>{{ $level }} — {{ $details['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            @elseif(isset($liquidityLevels[$advertisement->liquidity_level]))
+                                <span style="border-left: 5px solid {{ \App\Support\LiquidityLevels::color($advertisement->liquidity_level) }}; padding-left: 8px;">{{ $advertisement->liquidity_level }} — {{ $liquidityLevels[$advertisement->liquidity_level]['name'] }}</span>
                             @else
                                 <span>Не определена</span>
                             @endif
-                            @if(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement))
-                                <form method="POST" action="{{ route('advertisements.update-liquidity', $advertisement) }}" style="margin-top: 8px;">
-                                    @csrf
-                                    @method('PATCH')
-                                    <label for="liquidity_level">Выбрать уровень:</label>
-                                    <select name="liquidity_level" id="liquidity_level">
-                                        <option value="">Не определена</option>
-                                        @foreach($liquidityLevels as $level => $details)
-                                            <option value="{{ $level }}" @selected(old('liquidity_level', $advertisement->liquidity_level) === $level)>{{ $level }} — {{ $details['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                    <button type="submit">Сохранить</button>
-                                    @error('liquidity_level')<div role="alert">{{ $message }}</div>@enderror
-                                </form>
-                            @endif
-                            <details style="margin-top: 8px;">
+                            <details style="margin-top: 6px;">
                                 <summary>Пояснения к уровням</summary>
                                 @foreach($liquidityLevels as $level => $details)
-                                    <div><span style="color: {{ \App\Support\LiquidityLevels::color($level) }};">●</span> <strong>{{ $level }} — {{ $details['name'] }}:</strong> {{ $details['description'] }}</div>
+                                    <p style="border-left: 5px solid {{ \App\Support\LiquidityLevels::color($level) }}; padding-left: 8px;"><strong>{{ $level }} — {{ $details['name'] }}.</strong> {{ $details['description'] }}</p>
                                 @endforeach
                             </details>
                         </div>
@@ -861,8 +851,7 @@
                     </div>
 
                     <div class="payment-item">
-                        <strong>Уровень маржинальности:</strong>
-                        <div class="payment-content">@include('Advertisement.partials.margin-level', ['margin' => $margin])</div>
+                        @include('Advertisement.partials.margin-level', ['margin' => $margin])
                     </div>
 
                     <!-- Комментарий к продаже -->
@@ -1171,10 +1160,17 @@
 
 <style>
 .margin-level {
-    display: inline-flex;
-    flex-wrap: wrap;
+    width: 100%;
+}
+.margin-level-row {
+    display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 10px;
+}
+.margin-level-title {
+    font-weight: 600;
+    color: #495057;
 }
 .margin-level-label {
     display: inline-block;
@@ -1185,6 +1181,7 @@
     font-weight: 600;
 }
 .margin-level-description {
+    margin-top: 6px;
     font-size: 12px;
     color: #555;
 }
@@ -3076,6 +3073,33 @@
 </style>
 
 <script>
+let savedLiquidityLevel = @json($advertisement->liquidity_level);
+const liquidityPartnerLevels = @json(\App\Support\PartnershipLevels::LEVELS);
+
+async function updateLiquidityLevel(select) {
+    select.disabled = true;
+    try {
+        const response = await fetch(`/advertisements/{{ $advertisement->id }}/liquidity`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ liquidity_level: select.value || null })
+        });
+        if (!response.ok) throw new Error('Не удалось сохранить уровень');
+        const data = await response.json();
+        savedLiquidityLevel = data.liquidity_level;
+        select.style.borderColor = savedLiquidityLevel ? liquidityPartnerLevels['P' + savedLiquidityLevel.slice(1)].color : '#ccc';
+        showNotification('Ликвидность сохранена', 'success');
+    } catch (error) {
+        select.value = savedLiquidityLevel || '';
+        showNotification('Не удалось сохранить ликвидность', 'error');
+    } finally {
+        select.disabled = false;
+    }
+}
 let currentGalleryIndex = 0;
 let galleryItems = [];
 

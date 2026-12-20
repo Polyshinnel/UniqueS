@@ -1017,6 +1017,10 @@ class AdvertisementController extends Controller
 
         $advertisement->update(['liquidity_level' => $validated['liquidity_level']]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['liquidity_level' => $advertisement->liquidity_level]);
+        }
+
         return redirect()->route('advertisements.show', $advertisement)->with('success', 'Ликвидность сохранена.');
     }
 

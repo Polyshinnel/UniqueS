@@ -59,6 +59,10 @@ class LiquidityClassificationTest extends TestCase
         }
         $this->patch(route('advertisements.update-liquidity', $ad), ['liquidity_level' => null])->assertRedirect();
         $this->assertNull($ad->fresh()->liquidity_level);
+        $this->patchJson(route('advertisements.update-liquidity', $ad), ['liquidity_level' => 'L3'])
+            ->assertOk()->assertJsonPath('liquidity_level', 'L3');
+        $this->patchJson(route('advertisements.update-liquidity', $ad), ['liquidity_level' => null])
+            ->assertOk()->assertJsonPath('liquidity_level', null);
         $this->patchJson(route('advertisements.update-liquidity', $ad), ['liquidity_level' => 'L6'])->assertUnprocessable();
         $this->patchJson(route('advertisements.update-liquidity', $ad), [])->assertUnprocessable();
         $this->assertNull($ad->fresh()->liquidity_level);
