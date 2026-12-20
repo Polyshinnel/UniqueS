@@ -24,6 +24,7 @@ class Advertisement extends Model
         'loading_data',
         'removal_data',
         'adv_price',
+        'liquidity_level',
         'adv_price_comment',
         'show_price',
         'product_state',

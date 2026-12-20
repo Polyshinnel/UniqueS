@@ -1007,6 +1007,19 @@ class AdvertisementController extends Controller
         }
     }
 
+    public function updateLiquidity(Request $request, Advertisement $advertisement)
+    {
+        abort_unless(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement), 403);
+
+        $validated = $request->validate([
+            'liquidity_level' => ['present', 'nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Support\LiquidityLevels::LEVELS))],
+        ]);
+
+        $advertisement->update(['liquidity_level' => $validated['liquidity_level']]);
+
+        return redirect()->route('advertisements.show', $advertisement)->with('success', 'Ликвидность сохранена.');
+    }
+
     public function updateSaleInfo(Request $request, Advertisement $advertisement)
     {
         $request->validate([

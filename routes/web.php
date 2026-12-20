@@ -113,6 +113,7 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/advertisements/{advertisement}/loading-status', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateLoadingStatus'])->name('advertisements.update-loading-status');
     Route::patch('/advertisements/{advertisement}/removal-status', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateRemovalStatus'])->name('advertisements.update-removal-status');
     Route::patch('/advertisements/{advertisement}/sale-info', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateSaleInfo'])->name('advertisements.update-sale-info');
+    Route::patch('/advertisements/{advertisement}/liquidity', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateLiquidity'])->name('advertisements.update-liquidity');
     Route::patch('/advertisements/{advertisement}/characteristics', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateCharacteristics'])->name('advertisements.update-characteristics');
     Route::patch('/advertisements/{advertisement}/title', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateTitle'])->name('advertisements.update-title');
     Route::patch('/advertisements/{advertisement}/status', [\App\Http\Controllers\Advertisement\AdvertisementController::class, 'updateStatus'])->name('advertisements.update-status');

@@ -355,6 +355,41 @@
                         <span class="label">Уровень маржинальности:</span>
                         <span class="value">@include('Advertisement.partials.margin-level', ['margin' => $margin])</span>
                     </div>
+                    <div class="info-item">
+                        <span class="label">Ликвидность (L):</span>
+                        <div class="value">
+                            @php
+                                $liquidityLevels = \App\Support\LiquidityLevels::LEVELS;
+                            @endphp
+                            @if(isset($liquidityLevels[$advertisement->liquidity_level]))
+                                <span style="color: {{ \App\Support\LiquidityLevels::color($advertisement->liquidity_level) }}; font-weight: bold;">● {{ $advertisement->liquidity_level }} — {{ $liquidityLevels[$advertisement->liquidity_level]['name'] }}</span>
+                                <div>{{ $liquidityLevels[$advertisement->liquidity_level]['description'] }}</div>
+                            @else
+                                <span>Не определена</span>
+                            @endif
+                            @if(\App\Helpers\AdvertisementHelper::canEditAdvertisement($advertisement))
+                                <form method="POST" action="{{ route('advertisements.update-liquidity', $advertisement) }}" style="margin-top: 8px;">
+                                    @csrf
+                                    @method('PATCH')
+                                    <label for="liquidity_level">Выбрать уровень:</label>
+                                    <select name="liquidity_level" id="liquidity_level">
+                                        <option value="">Не определена</option>
+                                        @foreach($liquidityLevels as $level => $details)
+                                            <option value="{{ $level }}" @selected(old('liquidity_level', $advertisement->liquidity_level) === $level)>{{ $level }} — {{ $details['name'] }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit">Сохранить</button>
+                                    @error('liquidity_level')<div role="alert">{{ $message }}</div>@enderror
+                                </form>
+                            @endif
+                            <details style="margin-top: 8px;">
+                                <summary>Пояснения к уровням</summary>
+                                @foreach($liquidityLevels as $level => $details)
+                                    <div><span style="color: {{ \App\Support\LiquidityLevels::color($level) }};">●</span> <strong>{{ $level }} — {{ $details['name'] }}:</strong> {{ $details['description'] }}</div>
+                                @endforeach
+                            </details>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -5925,4 +5960,4 @@ document.getElementById('tag_input')?.addEventListener('keypress', function(e) {
 });
 </script>
 
-@endsection 
+@endsection
