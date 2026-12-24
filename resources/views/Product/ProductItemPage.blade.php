@@ -252,7 +252,7 @@
                 <div class="status-container">
                     @if($canChangeStatus)
                         <div class="status-selector">
-                            <div class="status-badge clickable" onclick="toggleProductStatusDropdown()" style="background-color: {{ $product->status->color ?? '#6c757d' }}; color: white;">
+                            <div class="status-badge clickable" onclick="toggleProductStatusDropdown()" style="{{ \App\Support\StatusColors::style($product->status->name ?? null) }}">
                                 {{ $product->status->name ?? 'Не указан' }}
                                 <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <polyline points="6,9 12,15 18,9"></polyline>
@@ -260,14 +260,14 @@
                             </div>
                             <div class="status-dropdown" id="productStatusDropdown">
                                 @foreach($statuses as $status)
-                                    <div class="status-option" onclick="changeProductStatus({{ $status->id }}, '{{ $status->name }}', '{{ $status->color }}')">
-                                        <div class="status-badge" style="background-color: {{ $status->color }}; color: white;">{{ $status->name }}</div>
+                                    <div class="status-option" onclick="changeProductStatus({{ $status->id }}, '{{ $status->name }}', '{{ \App\Support\StatusColors::for($status->name)[0] }}', '{{ \App\Support\StatusColors::for($status->name)[1] }}')">
+                                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($status->name) }}">{{ $status->name }}</div>
                                     </div>
                                 @endforeach
                             </div>
                         </div>
                     @else
-                        <div class="status-badge" style="background-color: {{ $product->status->color ?? '#6c757d' }}; color: white;">
+                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($product->status->name ?? null) }}">
                             {{ $product->status->name ?? 'Не указан' }}
                         </div>
                     @endif
@@ -4377,7 +4377,7 @@ function toggleProductStatusDropdown() {
 // Глобальные переменные для хранения данных о смене статуса товара
 let pendingProductStatusChange = null;
 
-function changeProductStatus(statusId, statusName, statusColor) {
+function changeProductStatus(statusId, statusName, statusColor, statusTextColor) {
     // Проверяем права пользователя на изменение статуса
     if (!canChangeStatus) {
         showNotification('У вас нет прав на изменение статуса товара', 'error');
@@ -4388,7 +4388,8 @@ function changeProductStatus(statusId, statusName, statusColor) {
     pendingProductStatusChange = {
         statusId: statusId,
         statusName: statusName,
-        statusColor: statusColor
+        statusColor: statusColor,
+        statusTextColor: statusTextColor
     };
     
     // Показываем модальное окно для комментария
@@ -4462,7 +4463,7 @@ function saveProductStatusChange() {
         if (data.success) {
             // Обновляем отображение статуса
             statusBadge.className = 'status-badge clickable';
-            statusBadge.style.cssText = `background-color: ${pendingProductStatusChange.statusColor}; color: white;`;
+            statusBadge.style.cssText = `background-color: ${pendingProductStatusChange.statusColor}; color: ${pendingProductStatusChange.statusTextColor};`;
             statusBadge.innerHTML = `
                 ${pendingProductStatusChange.statusName}
                 <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

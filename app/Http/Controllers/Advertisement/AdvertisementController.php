@@ -148,9 +148,7 @@ class AdvertisementController extends Controller
         // Получаем данные для фильтров с учетом прав доступа
         $filterData = $this->getFilterData($user, $availableRecords);
 
-        $marginDescriptions = MarginLevels::descriptions();
-
-        return view('Advertisement.AdvertisementListPage', compact('advertisements', 'filterData', 'marginDescriptions'));
+        return view('Advertisement.AdvertisementListPage', compact('advertisements', 'filterData'));
     }
 
     /**
@@ -249,6 +247,7 @@ class AdvertisementController extends Controller
             'removal_comment' => 'nullable|string',
             'adv_price' => 'nullable|numeric|min:0',
             'adv_price_comment' => 'required|string',
+            'liquidity_level' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Support\LiquidityLevels::LEVELS))],
             'show_price' => 'nullable|boolean',
             'product_state' => 'nullable|exists:product_states,id',
             'product_available' => 'nullable|exists:product_availables,id',
@@ -330,7 +329,7 @@ class AdvertisementController extends Controller
         ]);
 
         // Устанавливаем has_advertise=true для товара
-        $product->update(['has_advertise' => true]);
+        $product->update(['has_advertise' => true, 'liquidity_level' => $request->liquidity_level]);
 
         // Обработка выбранных медиафайлов из товара
         if ($request->has('selected_product_media')) {
@@ -1035,10 +1034,11 @@ class AdvertisementController extends Controller
             'liquidity_level' => ['present', 'nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Support\LiquidityLevels::LEVELS))],
         ]);
 
-        $advertisement->update(['liquidity_level' => $validated['liquidity_level']]);
+        abort_unless($advertisement->product, 404);
+        $advertisement->product->update(['liquidity_level' => $validated['liquidity_level']]);
 
         if ($request->expectsJson()) {
-            return response()->json(['liquidity_level' => $advertisement->liquidity_level]);
+            return response()->json(['liquidity_level' => $advertisement->product->liquidity_level]);
         }
 
         return redirect()->route('advertisements.show', $advertisement)->with('success', 'Ликвидность сохранена.');
@@ -1806,7 +1806,8 @@ class AdvertisementController extends Controller
             'success' => true,
             'message' => 'Объявление успешно активировано',
             'status_name' => $status->name,
-            'status_color' => $status->color,
+            'status_color' => \App\Support\StatusColors::for($status->name)[0],
+            'status_text_color' => \App\Support\StatusColors::for($status->name)[1],
             'log' => $log->load(['type', 'user']),
         ]);
     }

@@ -34,10 +34,11 @@ class AdvertisementXmlClassificationTest extends TestCase
         ]);
         $ad = Advertisement::create([
             'product_id' => $product->id, 'title' => 'Объявление', 'category_id' => $product->category_id,
-            'main_info' => '', 'adv_price' => '400000', 'adv_price_comment' => '', 'liquidity_level' => 'L3',
+            'main_info' => '', 'adv_price' => '400000', 'adv_price_comment' => '',
             'product_state' => 1, 'product_available' => 1, 'created_by' => $owner->id,
             'status_id' => AdvertisementStatus::where('name', 'Ревизия')->firstOrFail()->id,
         ]);
+        $product->update(['liquidity_level' => 'L3']);
         $path = sys_get_temp_dir().'/advertisement-classification-'.uniqid().'.xml';
         try {
             $check = function (array $expected) use ($ad, $path): void {
@@ -64,9 +65,11 @@ class AdvertisementXmlClassificationTest extends TestCase
             $check(['P5', 'M4', 'L3']);
             DB::table('margin_classification_settings')->where('id', 1)->update(['m4' => '60000']);
             $check(['P5', 'M5', 'L3']);
-            $ad->update(['liquidity_level' => null, 'adv_price' => null]);
+            $product->update(['liquidity_level' => null]);
+            $ad->update(['adv_price' => null]);
             $check(['P5', '', '']);
-            $ad->update(['adv_price' => '250000', 'liquidity_level' => 'L1']);
+            $product->update(['liquidity_level' => 'L1']);
+            $ad->update(['adv_price' => '250000']);
             $product->update(['purchase_price' => null]);
             $check(['P5', '', 'L1']);
             DB::statement('SET FOREIGN_KEY_CHECKS=0');

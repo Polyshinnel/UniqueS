@@ -90,7 +90,7 @@
                         <select name="status_id" id="status_id" class="form-select">
                             <option value="">Все статусы</option>
                             @foreach($filterData['statuses'] as $status)
-                                <option value="{{ $status->id }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
+                                <option value="{{ $status->id }}" style="{{ \App\Support\StatusColors::style($status->name) }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
                                     {{ $status->name }}
                                 </option>
                             @endforeach
@@ -306,15 +306,6 @@
                     <td class="advertisement-info-cell">
                         <div class="advertisement-info">
                             <div class="advertisement-sku">{{ $advertisement->product->sku ?? 'КЛГ-001-' . $advertisement->created_at->format('dmy') . '-' . $advertisement->id }}</div>
-                            @php
-                                $marginLevel = $advertisement->list_margin_level;
-                                $marginColor = $marginLevel ? \App\Support\MarginLevels::color($marginLevel) : null;
-                            @endphp
-                            @if($marginLevel)
-                                <span class="advertisement-margin" tabindex="0" style="border-color: {{ $marginColor }}; background-color: {{ $marginColor }}1a" title="{{ $marginDescriptions[$marginLevel] }}" aria-label="{{ $marginDescriptions[$marginLevel] }}">Уровень {{ $marginLevel }}</span>
-                            @else
-                                <span class="advertisement-margin advertisement-margin-unknown" title="Укажите закупочную и продажную цены">M не определён</span>
-                            @endif
                             <div class="advertisement-name">{{ $advertisement->title }}</div>
                             <div class="advertisement-image">
                                 <a href="{{ route('advertisements.show', $advertisement) }}">
@@ -516,7 +507,7 @@
                         <div class="status-list">
                             <div class="status-item">
                                 <div class="status-label">Статус объявления</div>
-                                <div class="status-badge status-{{ $advertisement->status?->id ?? 'unknown' }}">
+                                <div class="status-badge" style="{{ \App\Support\StatusColors::style($advertisement->status?->name) }}">
                                     {{ $advertisement->status_name }}
                                 </div>
                             </div>
@@ -528,6 +519,7 @@
                             @else
                                 <div class="price-value price-hidden">Скрыто</div>
                             @endif
+                            @include('Advertisement.partials.classification-badges', ['product' => $advertisement->product, 'marginLevel' => $advertisement->list_margin_level])
                         </div>
                     </td>
                 </tr>
@@ -1642,37 +1634,6 @@ function closeCompanyCard() {
 .status-unpublished {
     background-color: #ffc107 !important;
     color: #212529 !important;
-}
-
-/* Стили для статусов объявлений по ID */
-.status-1 {
-    background-color: #FFA500 !important;
-    color: white !important;
-}
-
-.status-2 {
-    background-color: #28A745 !important;
-    color: white !important;
-}
-
-.status-3 {
-    background-color: #17A2B8 !important;
-    color: white !important;
-}
-
-.status-4 {
-    background-color: #FFC107 !important;
-    color: #212529 !important;
-}
-
-.status-5 {
-    background-color: #6F42C1 !important;
-    color: white !important;
-}
-
-.status-6 {
-    background-color: #6C757D !important;
-    color: white !important;
 }
 
 .status-unknown {

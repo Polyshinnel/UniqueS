@@ -144,7 +144,7 @@
                 <select name="status_id" id="status_id" class="form-control" required>
                     <option value="">Выберите статус</option>
                     @foreach($statuses as $status)
-                        <option value="{{ $status->id }}" {{ $product->status_id == $status->id ? 'selected' : '' }}>
+                        <option value="{{ $status->id }}" style="{{ \App\Support\StatusColors::style($status->name) }}" {{ $product->status_id == $status->id ? 'selected' : '' }}>
                             {{ $status->name }}
                         </option>
                     @endforeach

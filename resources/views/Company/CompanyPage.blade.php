@@ -58,7 +58,7 @@
                         <select name="status_id" id="status_id" class="form-select">
                             <option value="">Все статусы</option>
                             @foreach($filterData['statuses'] as $status)
-                                <option value="{{ $status->id }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
+                                <option value="{{ $status->id }}" style="{{ \App\Support\StatusColors::style($status->name) }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
                                     {{ $status->name }}
                                 </option>
                             @endforeach
@@ -398,7 +398,7 @@
 
                     <td class="status-cell">
                         @if($company->status)
-                        <div class="status-badge status-{{ $company->status->id }}">
+                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($company->status->name) }}">
                             {{ $company->status->name }}
                         </div>
                         @else
@@ -1302,10 +1302,6 @@
     letter-spacing: 0.5px;
 }
 
-.status-1 { background-color: #e3f2fd !important; color: #1976d2 !important; }
-.status-2 { background-color: #fff3e0 !important; color: #f57c00 !important; }
-.status-3 { background-color: #e8f5e8 !important; color: #388e3c !important; }
-.status-4 { background-color: #fce4ec !important; color: #c2185b !important; }
 .status-unknown { background-color: #f5f5f5 !important; color: #666 !important; }
 
 /* Стили для отображения количества товаров */

@@ -59,7 +59,7 @@
                                 <span class="value">
                                     <div class="status-selector">
                                         @if($canEdit)
-                                            <div class="status-badge status-{{ $company->status->id ?? 'unknown' }} clickable" onclick="toggleStatusDropdown()">
+                                            <div class="status-badge clickable" style="{{ \App\Support\StatusColors::style($company->status->name ?? null) }}" onclick="toggleStatusDropdown()">
                                                 {{ $company->status->name ?? 'Статус не указан' }}
                                                 <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                                     <polyline points="6,9 12,15 18,9"></polyline>
@@ -68,12 +68,12 @@
                                             <div class="status-dropdown" id="statusDropdown">
                                                 @foreach($statuses as $status)
                                                     <div class="status-option" data-status-id="{{ $status->id }}" data-status-name="{{ $status->name }}" onclick="changeStatus(this)">
-                                                        <div class="status-badge status-{{ $status->id }}">{{ $status->name }}</div>
+                                                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($status->name) }}">{{ $status->name }}</div>
                                                     </div>
                                                 @endforeach
                                             </div>
                                         @else
-                                            <div class="status-badge status-{{ $company->status->id ?? 'unknown' }}">
+                                            <div class="status-badge" style="{{ \App\Support\StatusColors::style($company->status->name ?? null) }}">
                                                 {{ $company->status->name ?? 'Статус не указан' }}
                                             </div>
                                         @endif
@@ -1371,10 +1371,6 @@
     font-size: 12px;
 }
 
-.status-1 { background-color: #e3f2fd; color: #1976d2; }
-.status-2 { background-color: #fff3e0; color: #f57c00; }
-.status-3 { background-color: #e8f5e8; color: #388e3c; }
-.status-4 { background-color: #fce4ec; color: #c2185b; }
 .status-unknown { background-color: #f5f5f5; color: #666; }
 
 .status-selector {
@@ -2801,7 +2797,8 @@ function changeStatus(element) {
     // Сохраняем данные о смене статуса
     pendingStatusChange = {
         statusId: statusId,
-        statusName: statusName
+        statusName: statusName,
+        statusStyle: element.querySelector('.status-badge').getAttribute('style')
     };
     
     // Показываем модальное окно для комментария
@@ -2876,7 +2873,7 @@ function saveStatusChange() {
     .then(data => {
         if (data.success) {
             // Обновляем отображение статуса
-            statusBadge.className = `status-badge status-${pendingStatusChange.statusId} clickable`;
+            statusBadge.setAttribute('style', pendingStatusChange.statusStyle);
             statusBadge.innerHTML = `
                 ${pendingStatusChange.statusName}
                 <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

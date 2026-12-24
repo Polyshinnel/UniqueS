@@ -81,7 +81,7 @@
                         <select name="status_id" id="status_id" class="form-select">
                             <option value="">Все статусы</option>
                             @foreach($filterData['statuses'] as $status)
-                                <option value="{{ $status->id }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
+                                <option value="{{ $status->id }}" style="{{ \App\Support\StatusColors::style($status->name) }}" {{ request('status_id') == $status->id ? 'selected' : '' }}>
                                     {{ $status->name }}
                                 </option>
                             @endforeach
@@ -552,7 +552,7 @@
                         <div class="status-list">
                             <div class="status-item">
                                 <div class="status-label">Статус единицы</div>
-                                <div class="status-badge status-{{ $product->status->id ?? 'unknown' }}" style="background-color: {{ $product->status->color ?? '#6c757d' }}">
+                                <div class="status-badge" style="{{ \App\Support\StatusColors::style($product->status->name ?? null) }}">
                                     {{ $product->status->name ?? 'Не указан' }}
                                 </div>
                             </div>
@@ -561,17 +561,17 @@
                                 @if($product->advertisements->isNotEmpty())
                                     @php $activeAd = $product->advertisements->where('status.name', 'Активное')->first(); @endphp
                                     @if($activeAd)
-                                        <div class="status-badge status-active">
+                                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($activeAd->status->name) }}">
                                             {{ $activeAd->status->name }}
                                         </div>
                                     @else
                                         @php $lastAd = $product->advertisements->first(); @endphp
-                                        <div class="status-badge status-{{ strtolower($lastAd->status->name ?? 'unknown') }}" style="background-color: {{ $lastAd->status->color ?? '#6c757d' }}">
+                                        <div class="status-badge" style="{{ \App\Support\StatusColors::style($lastAd->status->name ?? null) }}">
                                             {{ $lastAd->status->name ?? 'Не указан' }}
                                         </div>
                                     @endif
                                 @else
-                                    <div class="status-badge status-not-created">
+                                    <div class="status-badge" style="{{ \App\Support\StatusColors::style('Не создано') }}">
                                         Не создано
                                     </div>
                                     <div class="create-advertisement-btn">
@@ -588,8 +588,8 @@
                         </div>
                         <div class="price-info">
                             <div class="price-label">Цена продажи:</div>
+                            @php $adWithPrice = $product->advertisements->where('adv_price', '!=', null)->where('adv_price', '>', 0)->first(); @endphp
                             @if($product->advertisements->isNotEmpty())
-                                @php $adWithPrice = $product->advertisements->where('adv_price', '!=', null)->where('adv_price', '>', 0)->first(); @endphp
                                 @if($adWithPrice)
                                     <!-- Ссылка на объявление -->
                                     <div class="advertisement-link">
@@ -612,6 +612,7 @@
                             @else
                                 <div class="price-value">Не указана</div>
                             @endif
+                            @include('Advertisement.partials.classification-badges', ['product' => $product, 'marginLevel' => $adWithPrice?->list_margin_level])
                         </div>
                     </td>
                 </tr>

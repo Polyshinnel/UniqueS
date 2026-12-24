@@ -53,6 +53,7 @@ class ProductController extends Controller
             'loading.installStatus',
             'removal.installStatus',
             'paymentVariants.priceType',
+            'advertisements' => fn ($query) => $query->leftJoin('advertisement_margin_levels as list_margins', 'list_margins.advertisement_id', '=', 'advertisements.id')->select('advertisements.*', 'list_margins.margin_level as list_margin_level'),
             'advertisements.status',
             'actions' => function($query) {
                 $query->where('status', false)

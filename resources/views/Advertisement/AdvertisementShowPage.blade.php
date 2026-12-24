@@ -48,7 +48,7 @@
         </div>
         <div class="advertisement-status">
             <div class="status-display">
-                <div class="status-badge" style="background-color: {{ $advertisement->status?->color ?? '#6c757d' }}; color: white;">
+                <div class="status-badge" style="{{ \App\Support\StatusColors::style($advertisement->status?->name) }}">
                     {{ $advertisement->status_name }}
                 </div>
                 @if($advertisement->canActivate() && (auth()->user()->role?->name === 'Администратор' || (auth()->user()->role?->name !== 'Региональный представитель' && in_array(auth()->id(), [$advertisement->created_by, $advertisement->product?->owner_id], true))))
@@ -3042,7 +3042,7 @@
 </style>
 
 <script>
-let savedLiquidityLevel = @json($advertisement->liquidity_level);
+let savedLiquidityLevel = @json($advertisement->product?->liquidity_level);
 const liquidityPartnerLevels = @json(\App\Support\PartnershipLevels::LEVELS);
 const liquidityLevels = @json(\App\Support\LiquidityLevels::LEVELS);
 
@@ -5293,6 +5293,7 @@ function confirmActivation() {
             // Обновляем отображение статуса
             const statusBadge = document.querySelector('.advertisement-status .status-badge');
             statusBadge.style.backgroundColor = data.status_color;
+            statusBadge.style.color = data.status_text_color;
             statusBadge.textContent = data.status_name;
             
             // Удаляем кнопку активации

@@ -164,7 +164,7 @@ class ExportAdvertisementsToXml extends Command
             $adElement->appendChild($dom->createElement('product_id', $advertisement->product_id ?? ''));
             $adElement->appendChild($dom->createElement('partnership_level', $advertisement->product?->company?->partnership_level ?? ''));
             $adElement->appendChild($dom->createElement('margin_level', $advertisement->export_margin_level ?? ''));
-            $adElement->appendChild($dom->createElement('liquidity_level', $advertisement->liquidity_level ?? ''));
+            $adElement->appendChild($dom->createElement('liquidity_level', $advertisement->product?->liquidity_level ?? ''));
             
             // Артикул объявления (равен артикулу товара)
             if ($advertisement->product && isset($advertisement->product->sku)) {

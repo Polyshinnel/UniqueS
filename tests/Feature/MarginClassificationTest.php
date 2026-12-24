@@ -125,7 +125,7 @@ class MarginClassificationTest extends TestCase
         $this->actingAs($user)->postJson(route('advertisements.store'), [
             'product_id' => $product->id, 'title' => 'Новое объявление',
             'category_id' => $product->category_id, 'adv_price' => '100000',
-            'adv_price_comment' => 'Цена',
+            'adv_price_comment' => 'Цена', 'liquidity_level' => 'L1',
         ])->assertUnprocessable();
         $this->assertSame(1, Advertisement::where('product_id', $product->id)->count());
     }
@@ -146,14 +146,14 @@ class MarginClassificationTest extends TestCase
 
         $response = $this->actingAs(User::findOrFail($product->owner_id))
             ->get(route('advertisements.index'));
-        $response->assertOk()->assertSee('Уровень M1')->assertSee('Уровень M4')
-            ->assertSee('M не определён')->assertSee(PartnershipLevels::LEVELS['P1']['color']);
+        $response->assertOk()->assertSee('>M1</span>', false)->assertSee('>M4</span>', false)
+            ->assertDontSee('Уровень M')->assertSee(PartnershipLevels::LEVELS['P1']['color']);
         $this->assertCount(2, $queries); // Pagination count and page query.
         $this->assertTrue(collect($queries)->every(fn ($sql) => str_contains($sql, 'join')));
 
         $first->update(['adv_price' => '200000']);
         $response = $this->get(route('advertisements.index', ['search' => $first->title]));
-        $response->assertOk()->assertSee('Уровень M3')->assertDontSee('Уровень M1');
+        $response->assertOk()->assertSee('>M3</span>', false)->assertDontSee('>M1</span>', false);
     }
 
     public function test_margin_descriptions_on_list_and_details_follow_settings_and_sale_updates(): void
@@ -166,14 +166,14 @@ class MarginClassificationTest extends TestCase
         $details->assertSee('Уровень M1 — Отличная')->assertSee('от 300 000 ₽ включительно');
         $this->assertSame(1, substr_count($details->getContent(), 'Уровень M1 — Отличная'));
         $this->get(route('advertisements.index'))->assertOk()
-            ->assertSee('M1 — Отличная. Потенциальная маржа (цена продажи минус цена закупки): от 300 000 ₽ включительно.');
+            ->assertSee('>M1</span>', false);
 
         DB::table('margin_classification_settings')->where('id', 1)->update(['m1' => '450000.25']);
         $this->get(route('advertisements.show', $ad))->assertOk()
             ->assertSee('Уровень M2 — Хорошая')
             ->assertSee('до 450 000,25 ₽ не включительно');
         $this->get(route('advertisements.index'))->assertOk()
-            ->assertSee('M2 — Хорошая. Потенциальная маржа (цена продажи минус цена закупки): от 150 000 ₽ включительно до 450 000,25 ₽ не включительно.');
+            ->assertSee('>M2</span>', false);
 
         $this->patchJson('/advertisements/'.$ad->id.'/sale-info', [
             'adv_price' => '600000.00', 'adv_price_comment' => 'Цена продажи', 'show_price' => true,

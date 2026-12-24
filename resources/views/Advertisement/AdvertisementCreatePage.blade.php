@@ -1025,7 +1025,7 @@
                         <select name="product_id" id="product_id" class="form-control" required style="display: none;">
                             <option value="">Выберите товар</option>
                             @foreach($products as $productItem)
-                                <option value="{{ $productItem->id }}" {{ $product && $product->id == $productItem->id ? 'selected' : '' }}>
+                                <option value="{{ $productItem->id }}" data-liquidity="{{ $productItem->liquidity_level }}" {{ $product && $product->id == $productItem->id ? 'selected' : '' }}>
                                     {{ $productItem->name }} ({{ $productItem->sku }}) - {{ $productItem->category->name }}
                                 </option>
                             @endforeach
@@ -1278,6 +1278,22 @@
                 <textarea name="adv_price_comment" id="adv_price_comment" class="form-control" rows="4" required>{{ $product ? $product->payment_comment : '' }}</textarea>
             </div>
 
+            <div class="form-group">
+                <label for="liquidity_level">Ликвидность (L) <span style="color: red;">*</span></label>
+                <select name="liquidity_level" id="liquidity_level" class="form-control" required>
+                    <option value="">Выберите ликвидность</option>
+                    @foreach(\App\Support\LiquidityLevels::LEVELS as $level => $details)
+                        <option value="{{ $level }}" @selected(old('liquidity_level', $product?->liquidity_level) === $level)>{{ $level }} — {{ $details['name'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @php
+                $lLevels = [];
+                foreach (\App\Support\LiquidityLevels::LEVELS as $level => $details) {
+                    $lLevels[$level] = $details + ['color' => \App\Support\LiquidityLevels::color($level)];
+                }
+            @endphp
+            @include('Advertisement.partials.level-explanations', ['kind' => 'L', 'levels' => $lLevels])
             <div class="step-actions">
                 <button type="button" class="btn btn-secondary prev-step">Предыдущий шаг</button>
                 <button type="button" class="btn btn-primary next-step">Следующий шаг</button>
@@ -1386,6 +1402,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const nextButtons = document.querySelectorAll('.next-step');
     const prevButtons = document.querySelectorAll('.prev-step');
     const productSelect = document.getElementById('product_id');
+    const liquiditySelect = document.getElementById('liquidity_level');
+    productSelect.addEventListener('change', () => {
+        liquiditySelect.value = productSelect.selectedOptions[0]?.dataset.liquidity || '';
+    });
     const copyButton = document.getElementById('copyFromProduct');
     let currentStep = 1;
 
