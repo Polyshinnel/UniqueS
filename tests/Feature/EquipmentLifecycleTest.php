@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Advertisement;
 use App\Models\AdvertisementStatus;
+use App\Models\AdvAction;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductCategories;
@@ -138,6 +139,30 @@ class EquipmentLifecycleTest extends TestCase
             $this->assertFalse($ad->fresh()->isPublished());
             $this->patchJson(route('advertisements.activate', $ad))->assertUnprocessable();
         }
+    }
+
+    public function test_return_to_sale_creates_task_for_advertisement_already_in_review(): void
+    {
+        [$manager, $product, $ad] = $this->equipment();
+        $statusId = ProductStatus::where('name', 'В продаже')->value('id');
+
+        $this->actingAs($manager)->patchJson(route('products.update-status', $product), [
+            'status_id' => $statusId,
+            'comment' => 'Наличие подтверждено',
+        ])->assertOk();
+
+        $this->assertSame('Ревизия', $ad->fresh()->status_name);
+        $this->assertFalse($ad->fresh()->isPublished());
+        $task = AdvAction::where('advertisement_id', $ad->id)->sole();
+        $this->assertSame($manager->id, $task->user_id);
+        $this->assertSame('Актуализировать и опубликовать обьявление', $task->action);
+        $this->assertFalse((bool) $task->status);
+
+        $this->patchJson(route('products.update-status', $product), [
+            'status_id' => $statusId,
+            'comment' => 'Повторный запрос',
+        ]);
+        $this->assertSame(1, AdvAction::where('advertisement_id', $ad->id)->count());
     }
 
     public function test_reserve_and_hold_keep_their_deadlines(): void

@@ -2463,6 +2463,9 @@ class ProductController extends Controller
                 if (array_key_exists('manually_activated', $updateData)) {
                     $advertisement->update(['manually_activated' => false]);
                 }
+                if ($newStatus->name === EquipmentLifecycle::SALE && $newAdvertisementStatusName === EquipmentLifecycle::REVIEW) {
+                    $this->createAdvertisementReviewTask($advertisement);
+                }
                 continue;
             }
             
